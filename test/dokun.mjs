@@ -1,0 +1,11 @@
+// Dokunmatik testi: telefon taklidi, gerçek dokunma olayları.   node test/dokun.mjs
+import { ac } from './tarayici.mjs';
+const { b, p, hata } = await ac({ en: 844, boy: 390 }); let kotu = 0; const bekle = ms => new Promise(r => setTimeout(r, ms)), G = f => p.evaluate(f);
+const bak = (ad, d, ek = '') => { console.log((d ? 'GEÇTİ ' : 'KALDI ') + ad + (ek !== '' ? '  (' + ek + ')' : '')); if (!d) kotu++; };
+await p.emulate({ viewport: { width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true, isLandscape: true }, userAgent: 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36' }); await p.reload(); await p.waitForFunction('window.OYUN?.hazir', { timeout: 25000 });
+const taş = await G(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#ekran button')].every(d => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })); bak('başlık düğmeleri ekrana sığar', taş);
+await p.tap('[data-is=uc]'); await p.waitForFunction("OYUN.kip==='oyun'"); await bekle(500); const x0 = await G(() => OYUN.oyuncu.p.x);
+const t = await p.touchscreen.touchStart(200, 250); for (let i = 1; i < 12; i++) { await t.move(200 + i * 9, 250 - i * 3); await bekle(30); } await bekle(700); const s = await G(() => [OYUN.oyuncu.p.x, OYUN.ist.atis, OYUN.girdi.dokunmatik]); bak('parmak gemiyi sürükler', s[0] > x0 + 2, s[0].toFixed(1)); bak('dokunurken kendiliğinden ateş', s[1] > 0, s[1]); bak('dokunmatik algılandı', !!s[2]);
+await p.screenshot({ path: 'test/cikti/dokun.jpg', type: 'jpeg', quality: 85 }); await t.end();
+const d = await G(() => [...document.querySelectorAll('#dokun *')].filter(e => e.tagName === 'BUTTON' || e.dataset.d).map(e => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 12) || e.dataset.d || e.id, Math.round(r.width), r.right <= innerWidth && r.bottom <= innerHeight && r.width > 0]; })); bak('dokunma düğmeleri görünür', d.length > 0 && d.every(k => k[2] && k[1] >= 40), JSON.stringify(d));
+bak('hata yok', !hata.length && !(await G(() => OYUN.hata.length)), hata.slice(0, 2).join('|')); await b.close(); process.exitCode = kotu ? 1 : 0;

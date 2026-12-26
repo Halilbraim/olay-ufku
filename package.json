@@ -1,0 +1,22 @@
+{
+  "name": "olay-ufku",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5197 --strictPort",
+    "build": "vite build",
+    "modeller": "node araclar/paketle.mjs",
+    "test": "node test/hepsi.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/chakra-petch": "*",
+    "@fontsource/krona-one": "*",
+    "puppeteer-core": "*",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
