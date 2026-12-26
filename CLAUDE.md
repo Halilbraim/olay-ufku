@@ -39,6 +39,7 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 ## Testler
 - `test/fizik.mjs` momentum, enerji, dönme, soğuma (tarayıcısız)
 - `test/sentez.mjs` bütün ses çeşitleri ve tanımsız ses çağrısı (tarayıcısız)
+- `test/canli.mjs` GitHub Pages linkini açıp oyunu başlatır (`npm test` içinde değildir)
 - `test/acilis.mjs` derlenmiş dosyanın açılış profili (`npm test` içinde değildir)
 - `test/iscisiz.mjs` Worker engelliyken sesler üretiliyor mu (`npm test` içinde değildir)
 - `test/akis.mjs` gerçek fare/klavye ile menüden Yeni Döngü'ye
