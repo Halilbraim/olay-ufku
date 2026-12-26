@@ -33,8 +33,8 @@ export function kaya(o = {}) {
     oldu(h) {
       const buz = G.bolum?.buz, kr = G.bolum?.kivilcim || [5, 2.2, 0.8]; kayaKirildi(h); G.efekt.patlama(h.p, h.b * 0.5, h.cins === 'kristal' ? [1.8, 3.6, 0.7] : kr, h.v.z * 0.4);
       for (let i = 0; i < 3 + h.b; i++) { rasgeleYon(_a).multiplyScalar(h.b * 2); G.efekt.bulut(h.p, _a.x, _a.y, _a.z + h.v.z * 0.4, buz ? [0.35, 0.45, 0.55] : [0.14, 0.11, 0.09], rnd(0.6, 1.3), h.b * 0.6, h.b * rnd(1.6, 2.8), 3); }
-      G.ses.cal(buz ? 'buzKir' : h.b > 3 ? 'kayaBuyuk' : 'kayaKir', 0, h.p.x, h.p.z); if (h.b > 3) G.ses.cal('patlaBuyuk', 0, h.p.x, h.p.z); if (h.b > 3) { G.sarsinti = Math.min(1, G.sarsinti + 0.22); G.hat.sok(h.p, 0.3); }
-      if (h.cins === 'kor') { G.efekt.patlama(h.p, h.b * 1.8, [7, 2.4, 0.5]); G.hat.sok(h.p, 0.7); G.silah.alan(h.p, 13 + h.b * 3, 150 * zor(), {}); G.silah.mermiSil(h.p, 16); if (h.p.distanceTo(G.oyuncu.p) < 6 + h.b) G.oyuncu.hasar(22, h.p, 'patlama'); G.sarsinti = Math.min(1.2, G.sarsinti + 0.4); G.ses.cal('patlaBuyuk'); return; }
+      G.ses.cal(buz ? 'buzKir' : h.b > 3 ? 'kayaBuyuk' : 'kayaKir', 0, h.p); if (h.b > 3) G.ses.cal('patlaBuyuk', 0, h.p); if (h.b > 3) { G.sarsinti = Math.min(1, G.sarsinti + 0.22); G.hat.sok(h.p, 0.3); }
+      if (h.cins === 'kor') { G.efekt.patlama(h.p, h.b * 1.8, [7, 2.4, 0.5]); G.hat.sok(h.p, 0.7); G.silah.alan(h.p, 13 + h.b * 3, 150 * zor(), {}); G.silah.mermiSil(h.p, 16); if (h.p.distanceTo(G.oyuncu.p) < 6 + h.b) G.oyuncu.hasar(22, h.p, 'patlama'); G.sarsinti = Math.min(1.2, G.sarsinti + 0.4); G.ses.cal('patlaBuyuk', 0, h.p); return; }
     },
   });
 }
@@ -49,7 +49,7 @@ function kayaKirildi(h) {
 }
 
 // ------------------------------------------------------------------ yok olma ortak
-function patla(b, renk = [6, 1.6, 0.5], ad = 'patla') { return h => { const v = h.hiz || h.v; G.efekt.patlama(h.p, b, renk, 8); G.fizik.dagit(h.ad, h.p, h.q, h.s, { v, av: h.av, guc: 9 + b * 2, ton: h.ton, sic: 0.9, isi: 1, omur: 0.8 + b * 0.25 }); G.fizik.kirinti(METAL, h.p, 3 + b * 3, b * 1.1, { v, sic: 1.1, guc: 16 }); G.ses.cal(ad, 0, h.p.x, h.p.z); if (b > 1.6) G.ses.cal('metalKop', 0, h.p.x, h.p.z); if (b > 1.6) { G.hat.sok(h.p, 0.25 + b * 0.12); G.sarsinti = Math.min(1.1, G.sarsinti + 0.15 * b); } }; }
+function patla(b, renk = [6, 1.6, 0.5], ad = 'patla') { return h => { const v = h.hiz || h.v; G.efekt.patlama(h.p, b, renk, 8); G.fizik.dagit(h.ad, h.p, h.q, h.s, { v, av: h.av, guc: 9 + b * 2, ton: h.ton, sic: 0.9, isi: 1, omur: 0.8 + b * 0.25 }); G.fizik.kirinti(METAL, h.p, 3 + b * 3, b * 1.1, { v, sic: 1.1, guc: 16 }); G.ses.cal(ad, 0, h.p); if (b > 1.6) G.ses.cal('metalKop', 0, h.p); if (b > 1.6) { G.hat.sok(h.p, 0.25 + b * 0.12); G.sarsinti = Math.min(1.1, G.sarsinti + 0.15 * b); } }; }
 const METAL = ['hurda1', 'hurda2', 'hurda3', 'hurda4'], elitle = (h, elit) => { if (!elit) return h; h.hp *= 3.2; h.mhp = h.hp; h.s *= 1.45; h.r *= 1.4; h.skor *= 4; h.xp = h.xp * 3 + 2; h.ton = [1.3, 0.75, 0.1]; h.ganimet = { [Math.random() < 0.5 ? 'can' : 'enerji']: 1, hurda: 4 }; h.elit = true; return h; };
 const mermiHiz = () => 40 + G.sektor * 4 + G.dongu * 8;
 
@@ -68,7 +68,7 @@ export function sinek(yolF, gec = 0, sure = 7, elit = false, at = 0.35) {
   const h = elitle(hedef({ ad: 'sinek', r: 1.35, s: 1.15, hp: 26 * zor(), skor: 25, xp: 1, temas: 18, kirilgan: true, u: -gec / sure, sure, at: Math.random() < at || elit ? rnd(0.25, 0.5) : 9, dogum: 1, kinematik: true, hiz: v3(), oldu: patla(1.0),
     guncelle(h, dt) { if (h.serbest) return; h.u += dt / h.sure; if (h.u < 0) { h.p.set(0, 0, -500); h.dogum = 1; return; } _d.copy(h.p); yolF(clamp(h.u), h.p); if (_d.z > -490 && dt > 0) { h.hiz.copy(h.p).sub(_d).divideScalar(dt); h.v = h.hiz; } if (h.u >= 1) { h.sil = true; return; }
       if (h.hiz.lengthSq() > 1) { _a.copy(h.hiz).normalize().multiplyScalar(0.7).add(_b.copy(G.oyuncu.p).sub(h.p).normalize()).normalize(); bak(_q2, _a, h.t * 3); h.q.slerp(_q2, 1 - Math.exp(-8 * dt)); }
-      if (h.u > h.at && h.p.z < -22) { h.at += elit ? 0.09 : 0.4; G.silah.dusmanAt(h.p, G.silah.nisanla(h.p, 0.03, 0.15), mermiHiz(), {}); G.ses.cal('dusmanAt', 0, h.p.x); } } }), elit);
+      if (h.u > h.at && h.p.z < -22) { h.at += elit ? 0.09 : 0.4; G.silah.dusmanAt(h.p, G.silah.nisanla(h.p, 0.03, 0.15), mermiHiz(), {}); G.ses.cal('dusmanAt', 0, h.p); } } }), elit);
   h.p.set(0, 0, -500); return h;
 }
 export function suru(n, tip = pick(['kavis', 'kanca', 'dalga', 'sarmal', 'dalis']), k = {}) { const f = yol(tip, k), l = []; for (let i = 0; i < n; i++) l.push(sinek(tip === 'sarmal' && i % 2 ? yol(tip, { ...k }) : f, i * (k.ara || 0.34), k.sure || rnd(5.5, 7.5), false, k.at ?? 0.35)); return l; }
@@ -80,7 +80,7 @@ export function mizrak(k = {}) {
       if (h.t > h.omur) { h.v.z = damp(h.v.z, 90, 1.5, dt); h.v.y = damp(h.v.y, 18, 1, dt); h.p.addScaledVector(h.v, dt); oyuncuyaBak(h, dt, 2); return; }
       h.yen = (h.yen || 0) - dt; if (h.yen <= 0 && h.t > 2) { h.yen = rnd(1.8, 3.2); h.hd.set(clamp(G.oyuncu.p.x * 0.5 + rnd(-24, 24), -30, 30), rnd(-8, 13), rnd(-80, -46)); }
       _a.copy(h.hd).sub(h.p).multiplyScalar(1.5); _a.clampLength(0, h.t < 2 ? 190 : 38); h.v.lerp(_a, 1 - Math.exp(-3 * dt)); h.p.addScaledVector(h.v, dt); oyuncuyaBak(h, dt, 6, clamp(-h.v.x * 0.03, -1, 1));
-      h.bek -= dt; if (h.t > 1.6 && h.bek <= 0) { if (h.seri <= 0) h.seri = elit(h) ? 6 : 3; h.seri--; h.bek = h.seri > 0 ? 0.13 : rnd(1.7, 2.7); for (const s of [-1, 1]) { _b.set(0.95 * s * h.s, 0, -2.3 * h.s).applyQuaternion(h.q).add(h.p); G.silah.dusmanAt(_b, G.silah.nisanla(_b, 0.012, 0.35), mermiHiz() * 1.25, { c: MAGENTA, d: 9, r: 0.52 }); } G.ses.cal('dusmanAt', 0, h.p.x); }
+      h.bek -= dt; if (h.t > 1.6 && h.bek <= 0) { if (h.seri <= 0) h.seri = elit(h) ? 6 : 3; h.seri--; h.bek = h.seri > 0 ? 0.13 : rnd(1.7, 2.7); for (const s of [-1, 1]) { _b.set(0.95 * s * h.s, 0, -2.3 * h.s).applyQuaternion(h.q).add(h.p); G.silah.dusmanAt(_b, G.silah.nisanla(_b, 0.012, 0.35), mermiHiz() * 1.25, { c: MAGENTA, d: 9, r: 0.52 }); } G.ses.cal('dusmanAt', 0, h.p); }
     } }), k.elit); h.hiz = h.v; return h;
 }
 const elit = h => h.elit;
@@ -89,7 +89,7 @@ const elit = h => h.elit;
 export function diken(k = {}) {
   return hedef({ tur: 'mayin', ad: 'diken', r: 1.5, s: 1.1, serbest: 1, hp: 30 * zor(), skor: 40, xp: 1, temas: 30, kirilgan: true, p: k.p || v3(rnd(-30, 30), rnd(-16, 18), -300), v: v3(0, 0, k.hz || 42), e: rasgeleYon(v3()),
     guncelle(h, dt) { _a.copy(G.oyuncu.p).sub(h.p); const u = _a.length(); if (h.p.z < -4) { _a.normalize().multiplyScalar(h.v.length()); h.v.lerp(_a, 1 - Math.exp(-(0.7 + G.sektor * 0.12) * dt)); } h.v.z = Math.max(h.v.z, 26); h.av.lerp(_b.copy(h.e).multiplyScalar(1.5 + 60 / Math.max(u, 8)), 1 - Math.exp(-3 * dt)); const f = clamp(1 - u / 70); h.fx[2] = 0.5 + (Math.sin(h.t * (6 + f * 34)) > 0 ? 1.6 * (0.3 + f) : 0); },
-    oldu(h) { G.efekt.patlama(h.p, 2.2, [7, 1.4, 0.7]); G.hat.sok(h.p, 0.4); G.fizik.dagit('diken', h.p, h.q, h.s, { v: h.v, av: h.av, guc: 20, ton: h.ton, sic: 1.2 }); G.fizik.patlama(h.p, 14, 26, h); G.ses.cal('patla', 0, h.p.x, h.p.z); G.silah.alan(h.p, 11, 95 * zor(), { haric: h }); } });
+    oldu(h) { G.efekt.patlama(h.p, 2.2, [7, 1.4, 0.7]); G.hat.sok(h.p, 0.4); G.fizik.dagit('diken', h.p, h.q, h.s, { v: h.v, av: h.av, guc: 20, ton: h.ton, sic: 1.2 }); G.fizik.patlama(h.p, 14, 26, h); G.ses.cal('patla', 0, h.p); G.silah.alan(h.p, 11, 95 * zor(), { haric: h }); } });
 }
 
 // ------------------------------------------------------------------ zırhlı kale
@@ -99,7 +99,7 @@ export function kale(k = {}) {
       if (h.t > h.omur) { h.v.y = damp(h.v.y, -30, 1, dt); h.v.z = damp(h.v.z, 50, 1, dt); h.p.addScaledVector(h.v, dt); return; }
       h.hd.x = X + Math.sin(h.t * 0.5) * 12; _a.copy(h.hd).sub(h.p).clampLength(0, h.t < 2.5 ? 150 : 16); h.v.lerp(_a, 1 - Math.exp(-2.5 * dt)); h.p.addScaledVector(h.v, dt); oyuncuyaBak(h, dt, 3); h.bek -= dt;
       const ac = h.bek < 1.0 && h.t > 2; h.ac = damp(h.ac || 0, ac || h.dizi > 0 ? 1 : 0, 9, dt); h.zirh = ac ? 0.05 : 0.6; h.fx[2] = damp(h.fx[2], ac ? 2.6 : 0.35, 9, dt);
-      if (h.bek <= 0) { h.bek = 3.6; h.dizi = 3; h.dT = 0; } if (h.dizi > 0) { h.dT -= dt; if (h.dT <= 0) { h.dT = 0.22; h.dizi--; _c.copy(G.silah.nisanla(h.p, 0, 0.25)); koni(h.p, _c, h.elit ? 9 : 6, 0.13 + h.dizi * 0.07, mermiHiz(), h.t * 3, { c: TURUNCU, d: 12, r: 0.8 }); G.ses.cal('dusmanAgir', 0, h.p.x); } }
+      if (h.bek <= 0) { h.bek = 3.6; h.dizi = 3; h.dT = 0; } if (h.dizi > 0) { h.dT -= dt; if (h.dT <= 0) { h.dT = 0.22; h.dizi--; _c.copy(G.silah.nisanla(h.p, 0, 0.25)); koni(h.p, _c, h.elit ? 9 : 6, 0.13 + h.dizi * 0.07, mermiHiz(), h.t * 3, { c: TURUNCU, d: 12, r: 0.8 }); G.ses.cal('dusmanAgir', 0, h.p); } }
     }, ciz(h, s) { // dört ön plaka ateş ederken çiçek gibi açılır
       const c = G.cizim, a = h.ac || 0; c.ciz('kale', h.p, h.q, s, h.fx, h.ton); for (let i = 0; i < 4; i++) { const sx = i & 1 ? -1 : 1, sy = i & 2 ? -1 : 1; _a.set(sx * (0.10 + a * 0.62), sy * (0.08 + a * 0.55), -1.62 + a * 0.35).multiplyScalar(s).applyQuaternion(h.q).add(h.p); _q.copy(h.q).multiply(_q2.setFromAxisAngle(Y, -sx * (0.22 + a * 0.75))).multiply(_q2.setFromAxisAngle(XP, sy * a * 0.6)); if (sx * sy < 0) _q.multiply(_q2.setFromAxisAngle(ZP, sx < 0 ? TAU / 4 : -TAU / 4)); else if (sx < 0) _q.multiply(_q2.setFromAxisAngle(ZP, TAU / 2)); c.ciz('kale_plaka', _a, _q, s, h.fx, h.ton); }
     } }), k.elit); return h;
@@ -114,8 +114,8 @@ export function nisanci(k = {}) {
     guncelle(h, dt) {
       if (h.t > h.omur) { h.v.y = damp(h.v.y, 60, 1, dt); h.p.addScaledVector(h.v, dt); if (h.p.y > 90) h.sil = true; return; }
       _a.copy(h.hd).sub(h.p).multiplyScalar(1.6).clampLength(0, 90); h.v.lerp(_a, 1 - Math.exp(-3 * dt)); h.p.addScaledVector(h.v, dt); oyuncuyaBak(h, dt, 8); h.bek -= dt; h.fx[2] = 0.6; if (h.t < 1.5) return;
-      if (h.bek < 1.5 && h.bek > 0) { if (h.bek > 0.4) h.nis.copy(G.oyuncu.p); else if (!h.kilitli) { h.kilitli = true; G.ses.cal('uyariKisa', 0, h.p.x); } _b.copy(h.nis).sub(h.p).normalize(); _c.copy(h.p).addScaledVector(_b, 220); h.fx[2] = 1 + (1.5 - h.bek) * 2.4; const f = 1 - h.bek / 1.5; G.efekt.cizgi(h.p, _c, h.bek > 0.4 ? 0.10 + f * 0.1 : 0.22, 2.4 * f + 0.4, 0.15, 0.25, h.bek > 0.4 ? 3 : 2, 0.9); }
-      if (h.bek <= 0) { h.bek = rnd(2.6, 3.8); h.kilitli = false; h.isin = 0.16; _b.copy(h.nis).sub(h.p).normalize(); h.son = h.p.clone().addScaledVector(_b, 230); G.ses.cal('ray', 0, h.p.x); if (parcaUzaklik2(G.oyuncu.p, h.p, h.son) < 1.7) G.oyuncu.hasar(24, G.oyuncu.p.clone().sub(_b), 'ray'); G.sarsinti = Math.min(1, G.sarsinti + 0.12); }
+      if (h.bek < 1.5 && h.bek > 0) { if (h.bek > 0.4) h.nis.copy(G.oyuncu.p); else if (!h.kilitli) { h.kilitli = true; G.ses.cal('uyariKisa', 0, h.p); } _b.copy(h.nis).sub(h.p).normalize(); _c.copy(h.p).addScaledVector(_b, 220); h.fx[2] = 1 + (1.5 - h.bek) * 2.4; const f = 1 - h.bek / 1.5; G.efekt.cizgi(h.p, _c, h.bek > 0.4 ? 0.10 + f * 0.1 : 0.22, 2.4 * f + 0.4, 0.15, 0.25, h.bek > 0.4 ? 3 : 2, 0.9); }
+      if (h.bek <= 0) { h.bek = rnd(2.6, 3.8); h.kilitli = false; h.isin = 0.16; _b.copy(h.nis).sub(h.p).normalize(); h.son = h.p.clone().addScaledVector(_b, 230); G.ses.cal('ray', 0, h.p); if (parcaUzaklik2(G.oyuncu.p, h.p, h.son) < 1.7) G.oyuncu.hasar(24, G.oyuncu.p.clone().sub(_b), 'ray'); G.sarsinti = Math.min(1, G.sarsinti + 0.12); }
       if (h.isin > 0) { h.isin -= dt; G.efekt.cizgi(h.p, h.son, 0.7 * (h.isin / 0.16), 4.2, 0.5, 0.9, 1); }
     } });
 }
@@ -128,7 +128,7 @@ export function tasiyici(k = {}) {
       if (h.t > h.omur) { h.v.y = damp(h.v.y, 30, 0.6, dt); h.p.addScaledVector(h.v, dt); if (h.p.y > 80) h.sil = true; return; }
       h.hd.x = (k.x ?? 0) + Math.sin(h.t * 0.25) * 16; _a.copy(h.hd).sub(h.p).multiplyScalar(0.8).clampLength(0, 90); h.v.lerp(_a, 1 - Math.exp(-2 * dt)); h.p.addScaledVector(h.v, dt); oyuncuyaBak(h, dt, 1.2); h.bek -= dt; if (h.t < 3) return;
       if (h.bek <= 0) { h.bek = 5.2; const n = G.hedefler.reduce((a, x) => a + (x.ad === 'sinek' && !x.olu), 0); if (n < 14) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const b = _b.set(2.8 * s * h.s, 0, -3).applyQuaternion(h.q).add(h.p).clone(), e = v3(rnd(-26, 26), rnd(-8, 12), rnd(-40, -28)), f = v3(-90 * s, rnd(0, 40), -80), c = b.clone().add(v3(26 * s, rnd(-6, 12), 20)); sinek(bez([b, c, e, f]), i * 0.3, 6.5, false, 0.6); } G.ses.cal('dusmanAgir'); }
-      h.ates = (h.ates ?? 1) - dt; if (h.ates <= 0) { h.ates = 1.5; koni(_c.set(0, -0.2, -5.6).multiplyScalar(h.s).applyQuaternion(h.q).add(h.p), G.silah.nisanla(h.p, 0, 0.2), 8, 0.09 + Math.random() * 0.08, mermiHiz(), rnd(TAU), { c: TURUNCU, r: 0.75 }); G.ses.cal('dusmanAgir', 0, h.p.x); }
+      h.ates = (h.ates ?? 1) - dt; if (h.ates <= 0) { h.ates = 1.5; koni(_c.set(0, -0.2, -5.6).multiplyScalar(h.s).applyQuaternion(h.q).add(h.p), G.silah.nisanla(h.p, 0, 0.2), 8, 0.09 + Math.random() * 0.08, mermiHiz(), rnd(TAU), { c: TURUNCU, r: 0.75 }); G.ses.cal('dusmanAgir', 0, h.p); }
     } }); return h;
 }
 
@@ -140,7 +140,7 @@ export function enkaz(k = {}) {
   if (k.taret) { const t = hedef({ ad: 'taret', r: 1.7, s: 1.35, hp: 95 * zor(), skor: 110, xp: 3, temas: 20, ganimet: { hurda: 2 }, bek: rnd(1, 2), v: h.v, kinematik: true, oldu: patla(1.6), guncelle(t, dt) { if (!h.olu) t.p.copy(h.p).add(_a.set(0, h.r * 0.75, 0)); else if (!t.serbest) { t.kinematik = t.sabit = false; t.serbest = 1; t.v = t.v.clone(); t.av = rasgeleYon(v3()).multiplyScalar(1.5); } oyuncuyaBak(t, dt, 5); taretAt(t, dt); } }); t.p.copy(p); }
   return h;
 }
-export function taretAt(t, dt, ara = 2.1, c = MAGENTA) { t.bek -= dt; if (t.p.z > -18 || t.p.z < -190) return; if (t.bek <= 0) { t.seri = (t.seri || 0) + 1; t.bek = t.seri % 3 ? 0.16 : ara; for (const s of [-1, 1]) { _b.set(0.3 * s * t.s, 0.2 * t.s, -1.9 * t.s).applyQuaternion(t.q).add(t.p); G.silah.dusmanAt(_b, G.silah.nisanla(_b, 0.015, 0.3), mermiHiz() * 1.15, { c, d: 9, r: 0.55 }); } G.ses.cal('dusmanAt', 0, t.p.x); } }
+export function taretAt(t, dt, ara = 2.1, c = MAGENTA) { t.bek -= dt; if (t.p.z > -18 || t.p.z < -190) return; if (t.bek <= 0) { t.seri = (t.seri || 0) + 1; t.bek = t.seri % 3 ? 0.16 : ara; for (const s of [-1, 1]) { _b.set(0.3 * s * t.s, 0.2 * t.s, -1.9 * t.s).applyQuaternion(t.q).add(t.p); G.silah.dusmanAt(_b, G.silah.nisanla(_b, 0.015, 0.3), mermiHiz() * 1.15, { c, d: 9, r: 0.55 }); } G.ses.cal('dusmanAt', 0, t.p); } }
 
 // ------------------------------------------------------------------ lazer kapısı
 export function kapi(n = 4, k = {}) {
@@ -167,6 +167,7 @@ export function hedefleriGuncelle(dt) {
     const h = L[i]; if (!h.olu) {
       h.t += dt; if (h.dogum > 0) h.dogum = Math.max(0, h.dogum - dt / 0.5); h.fx[0] = damp(h.fx[0], 0, 16, dt); if (h.av && !h.serbest) h.av.multiplyScalar(Math.exp(-4.5 * dt)); h.guncelle?.(h, dt);
       if (h.fx[1] > 0.5 && h.tur === 'dusman' && !h.boss && h.r > 1.9 && Math.random() < dt * 16 * h.fx[1]) { _a.copy(h.p).addScaledVector(rasgeleYon(_b), h.r * 0.5); G.efekt.bulut(_a, rnd(-2, 2), rnd(0, 3), 14, [0.10, 0.085, 0.08], rnd(0.7, 1.2), h.r * 0.25, h.r * 0.8, 3); if (Math.random() < 0.4) G.efekt.kivilcim(_a, rnd(-9, 9), rnd(-3, 9), rnd(4, 16), 6, 2.4, 0.7, 0.5, 0.06, 0.03, 1.4, 0); }
+      if (!h.islik && !h.vurulmaz && !h.boss && h.r > 0.8 && h.v && h.p.z > -h.v.z * 0.4 && h.p.z > -60) { h.islik = 1; if (Math.hypot(h.p.x - o.p.x, h.p.y - o.p.y) - h.r < 9) G.ses.cal('kayaGecis', 0, _a.set(h.p.x, h.p.y, -5)); } // yanından geçen kayanın uğultusu
       if (!h.vurulmaz && !h.boss && h.dogum <= 0 && Math.abs(h.p.z) < h.r + 3 && !o.olu) { let q = h.p; if (h.kapsul) { _a.set(0, 0, 1).applyQuaternion(h.q).multiplyScalar(clamp(_b.copy(o.p).sub(h.p).dot(_a.clone()), -h.kapsul, h.kapsul)).add(h.p); q = _a; } const dx = q.x - o.p.x, dy = (q.y - o.p.y) * 1.2, dz = q.z - o.p.z, R = (h.kapsul ? h.r * 0.6 : h.r * 0.86) + 1.15; if (dx * dx + dy * dy + dz * dz < R * R && !h.carpti) { if (o.atil > 0 || o.dokunulmaz > 0) { /* içinden süzülür */ } else { h.carpti = true; o.hasar(h.temas, h.p, 'carpisma'); if (h.kirilgan) { h.sayilir = false; h.xp = 0; h.ganimet = null; G.silah.oldur(h); } else { o.savur(h.p, 26); if (h.m) { _b.set(dx, dy, dz).normalize().multiplyScalar(26 * Math.min(30, h.m)); itme(h, _c.copy(o.p), _b); } G.silah.vur(h, 60, h.p, {}); h.carpti = false; } } } }
     }
     if (h.olu || h.sil || (h.p.z > 18 + h.r && !h.boss)) { L[i] = L[L.length - 1]; L.pop(); }

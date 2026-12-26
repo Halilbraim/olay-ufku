@@ -8,9 +8,9 @@ const r = await p.evaluate(async () => {
   const Ses = G.ses.constructor; let bir = 1;
   for (const [ad, yog, boss] of [['baslik', 0], ['s0', 1], ['s0', 2.2], ['s1', 2.2], ['s2', 2.2], ['s3', 2.2], ['boss', 2.6], ['son', 0]]) {
     const oc = new OfflineAudioContext(2, 44100 * 20, 44100); Object.defineProperty(oc, 'state', { get: () => 'running' }); window.AudioContext = function () { return oc; };
-    const s = new Ses(); s.yog = yog; s.muzik(ad); s.baslat(); clearInterval(s.za); s.yog = yog; s.adim = 0; s.sonraki = 0.1; if (bir) { bir = 0; const kotu = []; for (const a of s.kuyruk) { const o = olc(s.uret(a).getChannelData(0)); if (o.nan || o.t > 1.6 || o.t < 0.03) kotu.push(`${a} tepe ${o.t.toFixed(2)} nan ${o.nan}`); } son.push('efekt ' + s.kuyruk.length + ' adet, sorunlu: ' + (kotu.join('; ') || 'yok')); }
+    const s = new Ses(); clearInterval(s.za); s.isci?.terminate(); s.isci = null; while (s.bek.length) s.birUret(); s.yog = yog; s.muzik(ad); s.baslat(); clearInterval(s.za); s.yog = yog; s.adim = 0; s.sonraki = 0.1; if (bir) { bir = 0; const kotu = [], L = Object.keys(s.ham); for (const a of L) { const o = olc(s.tampon(a).getChannelData(0)); if (o.nan || o.t > 1.6 || o.t < 0.03) kotu.push(`${a} tepe ${o.t.toFixed(2)} nan ${o.nan}`); } son.push('efekt ' + L.length + ' tür, sorunlu: ' + (kotu.join('; ') || 'yok')); }
     while (s.sonraki < 19.5) { s.vur(s.adim, s.sonraki); s.sonraki += 60 / s.iz.bpm / 4; s.adim++; }
-    if (yog > 1) for (let t = 2; t < 19; t += 0.09) { s._oynat(s.uret('plazma'), t, 0.2, 1, s.efB, 0.03); if (Math.random() < 0.18) s._oynat(s.uret('patla'), t, 0.42, 1, s.efB, 0.18); }
+    if (yog > 1) for (let t = 2; t < 19; t += 0.09) { s._oynat(s.tampon('plazma'), t, 0.2, 1, s.efB, 0.03); if (Math.random() < 0.18) s._oynat(s.tampon('patla'), t, 0.46, 1, s.efB, 0.18, Math.random() - 0.5, 9000); if (Math.random() < 0.05) s._oynat(s.tampon('patlaBuyuk'), t, 0.62, 1, s.efB, 0.3); }
     const a = await oc.startRendering(), L = olc(a.getChannelData(0)), R = olc(a.getChannelData(1)); const d = a.getChannelData(0); let kirp = 0; for (const v of d) if (Math.abs(v) >= 1) kirp++; son.push(`${ad.padEnd(7)} yoğunluk ${yog} tepe ${db(Math.max(L.t, R.t))} dB  rms ${db(L.rms)} dB  kırpılan ${kirp}  nan ${L.nan}`);
   }
   window.AudioContext = Asil; return son;

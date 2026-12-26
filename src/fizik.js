@@ -45,13 +45,14 @@ export class Fizik {
   }
   // Modeli gerçek parçalarına ayır. Her parça, bütünün o noktadaki hızını miras alır: v = v₀ + ω × r, üstüne patlamanın ittiği hız.
   dagit(ad, p, q, s, { v = null, av = null, guc = 10, ton = null, sic = 0.5, isi = 0.6, omur = 1, patla = null, atla = null, yogun = 1 } = {}) {
-    const P = G.cizim.parcalar.get(ad); if (!P) return []; const L = [];
+    const P = G.cizim.parcalar.get(ad); if (!P) return []; const L = [], B = v3(); let M = 0; // B: patlamanın parçalara verdiği toplam momentum
     for (let i = 0; i < P.length; i++) {
       const k = P[i]; if (atla?.has(i)) continue; _c.set(k.c[0], k.c[1], k.c[2]).multiplyScalar(s).applyQuaternion(q); const r = k.r * s, d = v3().copy(p).add(_c), m = Math.max(0.02, r * r * r * yogun);
-      const h = v3(); if (v) h.copy(v); if (av) h.add(_k.crossVectors(av, _c)); _a.copy(d).sub(patla || p); const u = _a.length(); if (u < 0.05) rasgeleYon(_a); else _a.multiplyScalar(1 / u); _a.add(rasgeleYon(_b).multiplyScalar(0.45)); h.addScaledVector(_a, (guc * rnd(0.6, 1.25)) / Math.pow(Math.max(r, 0.35), 0.45));
+      const h = v3(); if (v) h.copy(v); if (av) h.add(_k.crossVectors(av, _c)); _a.copy(d).sub(patla || p); const u = _a.length(); if (u < 0.05) rasgeleYon(_a); else _a.multiplyScalar(1 / u); _a.add(rasgeleYon(_b).multiplyScalar(0.45)).multiplyScalar((guc * rnd(0.6, 1.25)) / Math.pow(Math.max(r, 0.35), 0.45)); h.add(_a); B.addScaledVector(_a, m); M += m;
       const w = v3(); if (av) w.copy(av); w.add(rasgeleYon(_b).multiplyScalar(rnd(0.4, 1) * guc * 0.32 / Math.max(0.5, r)));
       L.push(this.ekle({ ad: k.ad, p: d, v: h, q: q.clone(), av: w.clampLength(0, 11), s, r: r * 0.72, m, o: rnd(2.6, 4.6) * omur, ton, sic, isi }));
     }
+    if (!atla && M > 0) { B.multiplyScalar(1 / M); for (const d of L) d.v.sub(B); } // iç patlama ağırlık merkezini hızlandıramaz
     return L;
   }
   kirinti(ad, p, n, b, { v = null, ton = null, guc = 12, sic = 0.8, boy = [0.08, 0.26] } = {}) { // küçük kıymıklar
@@ -85,7 +86,7 @@ export class Fizik {
     if ((da || db) && !(a.enkaz || b.enkaz)) { const k = da ? b : a; if (!(k.firlat > G.t - 4)) return; }          // gemiler kendi hâlindeki kayalardan kaçınmayı bilir; senin savurduğundan kaçamaz
     if (da && a.kinematik) a.sabit = true; if (db && b.kinematik) b.sabit = true; const j = carpis(a, b, a.tur === 'kaya' && b.tur === 'kaya' ? 0.5 : 0.35, 0.4); if (!j) return; this.temas++;
     const buyuk = Math.min(a.m, b.m), E = (j * j) / (2 * buyuk) * 0.5; if (E < 6) return; const u = a.r / (a.r + b.r); _c.lerpVectors(a.p, b.p, u); const iri = !a.enkaz && !b.enkaz;
-    if (E > 25) { G.efekt.bulut(_c, 0, 0, 0, G.bolum?.buz ? [0.3, 0.42, 0.52] : [0.15, 0.12, 0.1], 0.7, 0.4, clamp(0.8 + E * 0.004, 1, 3.2), 3); G.efekt.carpma(_c, G.bolum?.kivilcim || [5, 2.3, 0.8], iri ? 5 : 2, 12); G.ses.cal(a.tur === 'kaya' && b.tur === 'kaya' ? 'tasTas' : 'metalCarp', 0, _c.x, _c.z); }
+    if (E > 25) { G.efekt.bulut(_c, 0, 0, 0, G.bolum?.buz ? [0.3, 0.42, 0.52] : [0.15, 0.12, 0.1], 0.7, 0.4, clamp(0.8 + E * 0.004, 1, 3.2), 3); G.efekt.carpma(_c, G.bolum?.kivilcim || [5, 2.3, 0.8], iri ? 5 : 2, 12); G.ses.cal(a.tur === 'kaya' && b.tur === 'kaya' ? 'tasTas' : 'metalCarp', 0, _c); }
     if (!iri) return; const fi = a.firlat > G.t - 4 || b.firlat > G.t - 4; if (!fi) return; a.firlat = b.firlat = G.t;                        // savrulan kaya değdiğini de savurur: zincirleme bilardo
     for (const [h, e] of [[a, b], [b, a]]) { const d = Math.min(420, E * 0.11 * (h.kirilgan ? 1.6 : 1)); if (d < 3) continue; const once = h.olu; G.silah.vur(h, d, _c.clone(), { sessiz: true, tur: 'patlama' }); if (h.olu && !once && (h.tur === 'dusman' || h.tur === 'mayin') && e.tur === 'kaya') { G.skor += 150; G.ui.yaziPatla(h.p, 'BİLARDO +150', 'iyi'); G.ist.bilardo = (G.ist.bilardo || 0) + 1; } }
   }

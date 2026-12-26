@@ -25,7 +25,7 @@ export class Leviathan extends Boss {
   bitti() { return this.bas.olu; }
   // zırh halkası kırıldı: pullar ve diken kopar, altından iskelet çıkar, sarsıntı gövdeye yayılır
   koptu(h) {
-    const b = this.S * h.b; G.efekt.patlama(h.p, 2.6, [1.2, 3, 5]); G.ses.cal('buzKir', 0, h.p.x, h.p.z); h.hv.add(rasgeleYon(_e).multiplyScalar(30)); G.hat.sok(h.p, 0.35);
+    const b = this.S * h.b; G.efekt.patlama(h.p, 2.6, [1.2, 3, 5]); G.ses.cal('buzKir', 0, h.p); h.hv.add(rasgeleYon(_e).multiplyScalar(30)); G.hat.sok(h.p, 0.35);
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + rnd(0.4); _a.set(Math.sin(a) * 1.35 * b, Math.cos(a) * 1.35 * b, 0).applyQuaternion(h.bq); G.fizik.ekle({ ad: 'lev_pul', p: v3().copy(h.p).add(_a), v: v3().copy(_a).normalize().multiplyScalar(rnd(9, 19)).add(this.v.clone().multiplyScalar(0.25)), q: h.bq.clone().multiply(_q.setFromAxisAngle(Z, -a)), av: rasgeleYon(v3()).multiplyScalar(rnd(2, 6)), s: b * rnd(0.7, 1), r: b * 0.7, m: b, o: rnd(2.5, 4.5), ton: h.ton }); }
     G.fizik.kirinti('kristal', h.p, 12, 2.4, { ton: [0.25, 0.5, 0.65], guc: 16, sic: 0, boy: [0.1, 0.3] }); this.yuzgecKopar(h);
     if (!this.bas.olu) G.silah.vur(this.bas, (105 * bossCan()) / Math.max(0.2, 1 - this.bas.zirh), this.bas.p, { sessiz: true });
@@ -63,15 +63,15 @@ export class Leviathan extends Boss {
     if (this.olu || o.olu) return; for (const h of L) if (!h.olu && h.p.distanceToSquared(o.p) < (h.r + 1.0) ** 2) { if (o.hasar(24, h.p, 'carpisma')) o.savur(h.p, 30); } if (this.bas.p.distanceToSquared(o.p) < 30) { if (o.hasar(34, this.p, 'carpisma')) o.savur(this.p, 40); }
   }
   yolda(s, c) { const k = s / ARA, a = Math.min(this.iz.length - 2, Math.floor(k)); return c.lerpVectors(this.iz[a], this.iz[a + 1], Math.min(1, k - a)); }
-  kukre(g = 1) { G.ses.cal('kukreme', 0, this.p.x, this.p.z); G.sarsinti = Math.min(1.1, G.sarsinti + 0.7 * g); this.agiz(_a); G.hat.sok(_a, 1.1 * g); for (let i = 0; i < 26; i++) { rasgeleYon(_b).multiplyScalar(9); _b.add(_c.set(0, 0, -1).applyQuaternion(this.q).multiplyScalar(rnd(14, 38))); G.efekt.bulut(_a, _b.x, _b.y, _b.z, [0.22, 0.34, 0.42], rnd(0.8, 1.7), 0.8, rnd(3, 6.5), 3); } G.fizik.patlama(this.p, 60, 12); }
+  kukre(g = 1) { G.ses.cal('kukreme', 0, this.p); G.sarsinti = Math.min(1.1, G.sarsinti + 0.7 * g); this.agiz(_a); G.hat.sok(_a, 1.1 * g); for (let i = 0; i < 26; i++) { rasgeleYon(_b).multiplyScalar(9); _b.add(_c.set(0, 0, -1).applyQuaternion(this.q).multiplyScalar(rnd(14, 38))); G.efekt.bulut(_a, _b.x, _b.y, _b.z, [0.22, 0.34, 0.42], rnd(0.8, 1.7), 0.8, rnd(3, 6.5), 3); } G.fizik.patlama(this.p, 60, 12); }
   agiz(c) { return c.set(0, -0.45, -4.1).multiplyScalar(this.S).applyQuaternion(this.q).add(this.p); }
 
   *senaryo() {
     if (this.mod === 'giris') { yield 4.0; this.ac = true; this.kukre(1.2); yield 1.5; this.ac = false; yield 0.5; } this.mod = 'dolas'; const az = this.bas.hp < this.bas.mhp * 0.5;
-    for (let j = 0; j < 2; j++) { for (const s of this.seg) if (!s.olu && s.p.z < -20 && s.i % 3 !== j) { G.silah.dusmanAt(s.p, G.silah.nisanla(s.p, 0.02, 0.2), 42, { c: BUZ, r: 0.72, d: 10 }); if (s.i % 2 === 0) G.ses.cal('dusmanAt', 0, s.p.x, s.p.z); yield 0.10; } yield 0.6; this.ac = true; yield 0.25; koni(this.agiz(_a), G.silah.nisanla(this.p, 0, 0.2), 12, 0.12, 44, 0, { c: BUZ, r: 0.8 }); koni(_a, G.silah.nisanla(this.p, 0, 0.2), 8, 0.05, 38, 0, { c: BUZ, r: 0.8 }); G.ses.cal('dusmanAgir', 0, this.p.x, this.p.z); this.geri = 0.6; yield 0.3; this.ac = false; yield 0.9; }
+    for (let j = 0; j < 2; j++) { for (const s of this.seg) if (!s.olu && s.p.z < -20 && s.i % 3 !== j) { G.silah.dusmanAt(s.p, G.silah.nisanla(s.p, 0.02, 0.2), 42, { c: BUZ, r: 0.72, d: 10 }); if (s.i % 2 === 0) G.ses.cal('dusmanAt', 0, s.p); yield 0.10; } yield 0.6; this.ac = true; yield 0.25; koni(this.agiz(_a), G.silah.nisanla(this.p, 0, 0.2), 12, 0.12, 44, 0, { c: BUZ, r: 0.8 }); koni(_a, G.silah.nisanla(this.p, 0, 0.2), 8, 0.05, 38, 0, { c: BUZ, r: 0.8 }); G.ses.cal('dusmanAgir', 0, this.p); this.geri = 0.6; yield 0.3; this.ac = false; yield 0.9; }
     yield* this.hucumEt(az ? 2 : 1);
     // çember: gövdesiyle halka kurar, içinden sarmal bir ateş tüneli geçer
-    this.cm = v3(G.oyuncu.p.x * 0.3, 2.2, 0); this.don = Math.atan2(this.p.y - this.cm.y, this.p.x - this.cm.x); this.mod = 'cember'; yield 2.6; G.ses.cal('uyari'); for (let k = 0; k < 54; k++) { const s = this.seg[(k * 5) % this.N]; if (!s.olu && s.p.z < -22) { const f = 0.5 + 0.44 * Math.sin(k * 0.31); _b.set(lerp(this.cm.x, s.p.x, f), lerp(this.cm.y, s.p.y, f), 0).sub(s.p); G.silah.dusmanAt(s.p, _b, 44, { c: BUZ, r: 0.72, d: 10 }); if (k % 2 === 0) G.ses.cal('dusmanAt', 0, s.p.x, s.p.z); } yield 0.085; } yield 0.6;
+    this.cm = v3(G.oyuncu.p.x * 0.3, 2.2, 0); this.don = Math.atan2(this.p.y - this.cm.y, this.p.x - this.cm.x); this.mod = 'cember'; yield 2.6; G.ses.cal('uyari'); for (let k = 0; k < 54; k++) { const s = this.seg[(k * 5) % this.N]; if (!s.olu && s.p.z < -22) { const f = 0.5 + 0.44 * Math.sin(k * 0.31); _b.set(lerp(this.cm.x, s.p.x, f), lerp(this.cm.y, s.p.y, f), 0).sub(s.p); G.silah.dusmanAt(s.p, _b, 44, { c: BUZ, r: 0.72, d: 10 }); if (k % 2 === 0) G.ses.cal('dusmanAt', 0, s.p); } yield 0.085; } yield 0.6;
     // nefes: kobra gibi dikilir, çenesi ikiye ayrılır
     this.mod = 'nefes'; yield 1.3; this.ac = true; this.kukre(0.8); yield 0.8; const n = v3().copy(G.oyuncu.p); this.isin(o => this.agiz(o), (f, o) => { n.x = damp(n.x, G.oyuncu.p.x, 1.25, G.dt); n.y = damp(n.y, G.oyuncu.p.y, 1.25, G.dt); return o.copy(n).setZ(5); }, 1.15, 3.2, 1.5, 22, [0.6, 2.2, 4]);
     for (let i = 0; i < 6; i++) { yield 0.72; if (i > 1) koni(this.agiz(_a), _b.set(0, -0.05, 1), 10, 0.26, 36, i * 0.3, { c: BUZ, r: 0.7 }); } yield 0.9; this.ac = false; this.mod = 'dolas'; yield 1.2;
@@ -79,7 +79,7 @@ export class Leviathan extends Boss {
   *hucumEt(say) { // oyuncunun yanından geçip arkaya dolanır
     for (let j = 0; j < say; j++) {
       this.kukre(0.7); G.ui.uyar('HÜCUM'); const h = G.oyuncu.p.clone().add(v3(rnd(-3, 3), rnd(-2, 2), 0)); this.hd = v3(isaret() * rnd(18, 34), 58, -112); this.mod = 'hucum'; yield 1.45; const yon = h.clone().sub(this.p).normalize(); for (let i = 0; i < 9; i++) { G.efekt.simsek(this.p, h.clone().addScaledVector(yon, 30), [3, 0.4, 0.5], 0.14); if (i === 2) G.ses.cal('uyari'); yield 0.09; }
-      this.hd = h.clone().addScaledVector(yon, 150); G.ses.cal('gecisUgultu', 0, this.p.x); yield 4.6; const u = v3(isaret() * 62, 46, -300); this.p.copy(u); this.v.set(0, 0, 0); for (let i = 0; i < this.iz.length; i++) this.iz[i].set(u.x + Math.sign(u.x) * i * 0.4, u.y + i * 0.2, u.z - i * 0.4); this.mod = 'dolas'; yield 2.2;
+      this.hd = h.clone().addScaledVector(yon, 150); G.ses.cal('gecisUgultu', 0, this.p); yield 4.6; const u = v3(isaret() * 62, 46, -300); this.p.copy(u); this.v.set(0, 0, 0); for (let i = 0; i < this.iz.length; i++) this.iz[i].set(u.x + Math.sign(u.x) * i * 0.4, u.y + i * 0.2, u.z - i * 0.4); this.mod = 'dolas'; yield 2.2;
     }
   }
   // ölüm: patlama kuyruktan kafaya yürür

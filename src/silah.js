@@ -16,10 +16,10 @@ export class Silah {
 
   // --------------------------------------------------------------- hasar
   vur(h, d, nokta, o = {}) { // o: krit, alan, sessiz, tur
-    if (h.olu || h.dogum > 0.35 || h.kapali) { if (h.kapali && nokta && !o.sessiz) { G.efekt.carpma(nokta, [1.2, 1.4, 1.8], 2, 9); if (Math.random() < 0.3) G.ses.cal('sek'); } return 0; }
+    if (h.olu || h.dogum > 0.35 || h.kapali) { if (h.kapali && nokta && !o.sessiz) { G.efekt.carpma(nokta, [1.2, 1.4, 1.8], 2, 9); if (Math.random() < 0.3) G.ses.cal('sek', 0, nokta); } return 0; }
     let z = h.zirh || 0; if (o.tur === 'fuze' || o.tur === 'patlama' || o.krit) z *= 0.35; d *= 1 - z;
     h.hp -= d; h.fx[0] = Math.max(h.fx[0], h.boss ? 0.42 : Math.min(0.85, 1.7 / h.r)); h.fx[1] = clamp(1 - h.hp / h.mhp); h.vurulma = G.t; G.ist.verilen += d;
-    if (!o.sessiz) { if (o.krit) G.ses.cal('krit'); else G.ses.cal(z > 0.3 ? 'sek' : 'isabet'); }
+    if (!o.sessiz) { const y = nokta || h.p; if (o.krit) G.ses.cal('krit', 0, y); else G.ses.cal(z > 0.3 ? 'sek' : 'isabet', 0, y); }
     G.ui.sayi(nokta || h.p, d, o.krit); if (h.vuruldu) h.vuruldu(h, d);
     if (h.hp <= 0) this.oldur(h, o); return d;
   }
@@ -46,9 +46,9 @@ export class Silah {
     const S = G.don.S; if (yon && h.m) { itme(h, p, _i.copy(yon).multiplyScalar(Math.min(40, d * 0.42))); h.firlat = G.t; } this.vur(h, d, p, { krit }); G.efekt.carpma(p, krit ? KRIT : PLAZMA, krit ? 8 : 4);
     if (S.patla && Math.random() < 0.5) { const r = 3 + S.patla * 1.3; this.alan(p, r, d * (0.22 + 0.12 * S.patla), { haric: h }); G.efekt.bulut(p, 0, 0, 0, [1.4, 1.9, 2.6], 0.25, 0.6, r * 0.9, 1); }
     if (S.zincir && Math.random() < S.zincir) this.sicra(h, p, d * 0.7, S.zincirN);
-    if (S.supernova && krit && (this.nova || 0) < G.t) { this.nova = G.t + 0.16; G.efekt.patlama(p, 1.8, [4, 2.6, 5]); this.alan(p, 11, d * 1.3, { haric: h, krit: false }); G.hat.sok(p, 0.25); G.ses.cal('patla'); }
+    if (S.supernova && krit && (this.nova || 0) < G.t) { this.nova = G.t + 0.16; G.efekt.patlama(p, 1.8, [4, 2.6, 5]); this.alan(p, 11, d * 1.3, { haric: h, krit: false }); G.hat.sok(p, 0.25); G.ses.cal('patla', 0, p); }
   }
-  sicra(h, p, d, n) { const g = new Set([h]); let a = p.clone(); for (let i = 0; i < n; i++) { const y = this.yakin(a, 30, g); if (!y) break; g.add(y); G.efekt.simsek(a, y.p); this.vur(y, d, y.p, { sessiz: i > 0, tur: 'simsek' }); a = y.p.clone(); } if (g.size > 1) G.ses.cal('simsek'); }
+  sicra(h, p, d, n) { const g = new Set([h]); let a = p.clone(); for (let i = 0; i < n; i++) { const y = this.yakin(a, 30, g); if (!y) break; g.add(y); G.efekt.simsek(a, y.p); this.vur(y, d, y.p, { sessiz: i > 0, tur: 'simsek' }); a = y.p.clone(); } if (g.size > 1) G.ses.cal('simsek', 0, h.p); }
 
   // --------------------------------------------------------------- ateş
   at(dt, basili) {
@@ -98,7 +98,7 @@ export class Silah {
   tekillikGuncelle(dt) {
     const k = this.tekillik; G.hat.u.uMercek.value.w = 0; G.cizim.bukum.f = 0; if (!k) return; k.t += dt; const T = 3.1;
     if (k.t < 0.45) { k.p.lerpVectors(G.oyuncu.p, k.hedef, 1 - Math.pow(1 - k.t / 0.45, 2)); G.efekt.top(k.p, 0.9, [2.5, 1.4, 0.5], 0); return; }
-    if (!k.acik) { k.acik = true; G.ses.cal('tekillik'); G.hat.sok(k.p, 0.5); } const f = clamp((k.t - 0.45) / 0.5) * (k.t > T - 0.35 ? clamp((T - k.t) / 0.35) : 1);
+    if (!k.acik) { k.acik = true; G.ses.cal('tekillik', 0, k.p); G.hat.sok(k.p, 0.5); } const f = clamp((k.t - 0.45) / 0.5) * (k.t > T - 0.35 ? clamp((T - k.t) / 0.35) : 1);
     const s = G.ekrana(k.p, _a); const d = k.p.distanceTo(G.kamera.position); G.hat.u.uMercek.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5, (5.2 * k.B * f) / (d * Math.tan((G.kamera.fov * Math.PI) / 360) * 2), f); G.sarsinti = Math.max(G.sarsinti, 0.3 * f);
     Object.assign(G.cizim.bukum, { f, R: 13 * k.B }); G.cizim.bukum.p.copy(k.p); for (const d of G.fizik.enkaz) G.fizik.cek(d, k.p, k.R * 1.2, dt); for (const e of this.esya) if (!e.cek) G.fizik.cek(e, k.p, k.R * 0.9, dt, 0.5);
     for (const h of G.hedefler) { if (h.olu || h.vurulmaz) continue; _b.copy(k.p).sub(h.p); const u = _b.length(); if (u > k.R + h.r) continue; if (!h.boss && !h.agir) { if (h.kinematik) { h.kinematik = h.sabit = false; h.serbest = 1; h.v = (h.hiz || v3()).clone(); h.av = rasgeleYon(v3()).multiplyScalar(4); } if (h.v) { G.fizik.cek(h, k.p, k.R + h.r, dt); if (!h.serbest) h.p.addScaledVector(h.v, dt * 0.7); } h.firlat = G.t; } h._tk = (h._tk || 0) + dt; if (h._tk > 0.12) { h._tk = 0; this.vur(h, (h.boss ? 13 : 20) * G.don.S.genel * k.B, null, { sessiz: true, tur: 'patlama' }); } }
@@ -130,7 +130,7 @@ export class Silah {
       const m = this.fuze[i]; m.t += dt; if (m.h && m.h.olu) { m.h = this.yakin(m.p, 70); } if (m.h) m.son.copy(m.h.p);
       const hz = Math.min(170, 45 + m.t * 190), dn = clamp(m.t * 9, 0, 14); _a.copy(m.son).sub(m.p); const u = _a.length(); _a.normalize().multiplyScalar(hz); if (m.t > 0.12) m.v.lerp(_a, 1 - Math.exp(-dn * dt)); m.p.addScaledVector(m.v, dt); E.izEkle(m.iz, m.p);
       m.q.setFromUnitVectors(Z, _b.copy(m.v).normalize()); G.cizim.ciz('fuze', m.p, m.q, 1.1, undefined, null); _c.copy(m.p).addScaledVector(_b, -1.5); E.cizgi(m.p, _c, 0.3, 3, 1.4, 0.4, 0);
-      if (u < (m.h ? m.h.r : 0) + 2 + hz * dt || m.t > 3.2) { E.izBirak(m.iz); E.patlama(m.p, 1.25 + (m.r - 5) * 0.15, [5, 2.2, 0.6]); G.fizik.patlama(m.p, m.r * 1.9, 15); if (m.h && !m.h.olu) this.vur(m.h, m.d, m.p, { tur: 'fuze' }); this.alan(m.p, m.r, m.d * 0.45, { haric: m.h }); G.ses.cal('patla'); G.sarsinti = Math.min(0.8, G.sarsinti + 0.06); this.fuze.splice(i, 1); }
+      if (u < (m.h ? m.h.r : 0) + 2 + hz * dt || m.t > 3.2) { E.izBirak(m.iz); E.patlama(m.p, 1.25 + (m.r - 5) * 0.15, [5, 2.2, 0.6]); G.fizik.patlama(m.p, m.r * 1.9, 15); if (m.h && !m.h.olu) this.vur(m.h, m.d, m.p, { tur: 'fuze' }); this.alan(m.p, m.r, m.d * 0.45, { haric: m.h }); G.ses.cal('patla', 0, m.p); G.sarsinti = Math.min(0.8, G.sarsinti + 0.06); this.fuze.splice(i, 1); }
     }
     if (S.meteor && !o.olu) { this.meteorT += dt; if (this.meteorT > 3 && H.some(h => !h.olu && h.p.z < -10)) { this.meteorT = 0; const n = Math.min(8, 4 + G.don.sv('fuze')); for (let i = 0; i < n; i++) { const h = this.yakin(_a.set(rnd(-30, 30), rnd(-15, 15), -70), 150); if (h) this.fuzeAt(h, i, v3(rnd(-26, 26), 24 + rnd(6), rnd(-6, 8))); } } }
     // dronlar
@@ -152,7 +152,7 @@ export class Silah {
       E.top(m.p, m.r, m.c, m.faz);
       if (!o.olu && m.p.z > -6) { _c.copy(o.p); const dx = m.p.x - _c.x, dy = (m.p.y - _c.y) * 1.35, zz = clamp(0, Math.min(_b.z, m.p.z), Math.max(_b.z, m.p.z)) * 0.6, R = m.r * 0.75 + 1.05, d2 = dx * dx + dy * dy + zz * zz;
         if (d2 < R * R) { if (o.atil > 0 && S.hayalet) { m.olu = true; this.dusur('xp', m.p, 0.2); G.ses.cal('topla'); } else if (o.dokunulmaz <= 0) { if (S.ayna && Math.random() < S.ayna) { const h = this.yakin(m.p, 160); m.olu = true; const v = h ? h.p.clone().sub(m.p).normalize() : v3(0, 0, -1); this.mermi.push({ p: m.p.clone(), v: v.multiplyScalar(220), d: 40 * S.genel, del: 1, krit: true, o: 1.4, g: null }); G.ses.cal('sek'); } else { o.hasar(m.d, m.p, 'mermi'); m.olu = true; E.carpma(m.p, m.c, 8); } } }
-        else if (d2 < 7.5 && !m.siyir && m.p.z > -1) { m.siyir = true; G.skor += 5; G.ist.siyir++; o.kutle = Math.min(1, o.kutle + 0.004 * S.kutle); o.zaman = Math.min(S.zamanMax, o.zaman + 0.05); } }
+        else if (d2 < 7.5 && !m.siyir && m.p.z > -1) { m.siyir = true; G.ses.cal('vinlama', 0, m.p); G.skor += 5; G.ist.siyir++; o.kutle = Math.min(1, o.kutle + 0.004 * S.kutle); o.zaman = Math.min(S.zamanMax, o.zaman + 0.05); } }
     }
     // eşyalar
     for (let i = this.esya.length - 1; i >= 0; i--) {
