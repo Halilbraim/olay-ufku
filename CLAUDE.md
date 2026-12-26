@@ -32,6 +32,7 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `blender/sdf.py` yüzlerin sarımı dışa bakmalı; ters olursa gövde bembeyaz görünür.
 - Yeni ses: `sentez.js` içindeki `TARIF`'e ekle, düzeyi üçüncü değerdir (en yüksek 50 ms RMS). `node test/sentez.mjs tablo` ölçer, `wav` dinlemek için dosya yazar.
 - Kart ekranı kuralı: bekleyen seviye sayısı kadar açılır. `akis.mjs` bunu denetler.
+- GitHub Pages `dist/` klasörünü yayımlar (`.github/workflows/sayfa.yml`). Kökteki `index.html` yalnız Vite içindir, tek başına bembeyaz açılır.
 - `?sektor=2` adres eki oyunu 3. sektörden başlatır.
 - `G.test` bayrakları: `olumsuz`, `bossaGec`, `kartSec`, `bot`, `sakar`, `elle`. `G.test` varken kayıt yazılmaz.
 

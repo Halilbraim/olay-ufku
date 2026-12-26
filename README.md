@@ -4,7 +4,9 @@ Tarayıcıda çalışan 3B uzay oyunu. Dört sektör boyunca asteroitleri, düş
 
 ![Leviathan hücumu](belge/leviathan.jpg)
 
-**Oynamak için:** projeyi indir, `OYUNU_BASLAT.bat` dosyasına çift tıkla (ya da `dist/index.html` dosyasını tarayıcıda aç). Kurulum ve internet gerekmez, oyun tek bir HTML dosyasıdır.
+**Hemen oyna:** https://halilbraim.github.io/olay-ufku/
+
+**İnternetsiz oynamak için:** projeyi indir, `OYUNU_BASLAT.bat` dosyasına çift tıkla (ya da `dist/index.html` dosyasını tarayıcıda aç). Kurulum gerekmez, oyun tek bir HTML dosyasıdır.
 
 | | |
 |---|---|
