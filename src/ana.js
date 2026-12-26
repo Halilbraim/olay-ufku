@@ -152,8 +152,7 @@ const cubuk = document.querySelector('#yukle u'); const bekle = () => new Promis
 let son = 0;
 function kare(t) { requestAnimationFrame(kare); if (G.test?.elle) return; const ms = t - son; son = t; if (!(ms > 0)) return; const d = Math.min(0.045, ms / 1000); G.sonMs = ms; kaliteIzle(ms); try { adim(d); resim(d); G.ui.guncelle(d); G.ses.guncelle(d); } catch (e) { G.hata.push(e.stack || String(e)); if (G.hata.length < 4) console.error(e); } }
 (async () => {
-  cubuk.style.width = '12%'; await bekle(); // ağır tam ekran gölgelendiricileri en başta, birbirine paralel derlenir; modeller o sırada hazırlanır
-  const on = [gok.pisir, gok.gecis, hat.asagi, hat.yukari, hat.son].map(g => r.compileAsync(g.sahne, g.kam).catch(() => {})); await bekle(); await cizim.yukle(); cubuk.style.width = '40%'; await Promise.all(on); cubuk.style.width = '60%'; await bekle(); G.kaliteUygula(); gorunumKur(0); cubuk.style.width = '75%'; await bekle(); G.oyuncu.sifirla();
+  cubuk.style.width = '12%'; await bekle(); await cizim.yukle(); cubuk.style.width = '55%'; await bekle(); G.kaliteUygula(); gorunumKur(0); cubuk.style.width = '75%'; await bekle(); G.oyuncu.sifirla();
   // bütün gölgelendiricileri önden derle ki oyunda takılma olmasın
   cizim.basla(); for (const ad of cizim.kume.keys()) cizim.ciz(ad, _a.set(0, 0, -200), null, 0.01); cizim.bitir(); for (const s of [efekt.isin, efekt.kure]) { s.g.instanceCount = 1; s.mesh.visible = true; } efekt.izM.visible = true; G.oyuncu.kabuk.visible = true; kameraGuncelle(0.016); try { await r.compileAsync(sahne, kam); } catch { /* eski tarayıcı */ } resim(0.016); cubuk.style.width = '100%'; await document.fonts?.ready; await bekle();
   menuAc(); son = performance.now(); requestAnimationFrame(kare); document.getElementById('yukle').classList.add('git'); G.hazir = true;
