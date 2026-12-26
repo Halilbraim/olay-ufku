@@ -91,8 +91,9 @@ let olumT = 0;
 G.olum = () => { const o = G.oyuncu; efekt.patlama(o.p, 5, [3, 4, 6]); efekt.patlama(o.p, 3, [7, 2.4, 0.6]); hat.sok(o.p, 1.6); G.silah.kirinti(o.p, 36, 2.6, null, [1.4, 1.3, 1.2]); G.ses.cal('patlaDev'); G.ses.cal('olum'); G.sarsinti = 1.5; G.yavas = 2.2; G.beyaz = 0.7; olumT = 2.6; G.ses.yogH = 0.1; for (const z of o.izler) efekt.izBirak(z); o.izler = []; };
 
 // ------------------------------------------------------------------ seviye atlama
-G.seviyeAtla = () => { if (G.kip !== 'oyun' || !G.don.bekleyen || G.oyuncu.olu) return; G.ses.cal('seviye'); efekt.bulut(G.oyuncu.p, 0, 0, 0, [1.2, 2.4, 0.4], 0.8, 2, 22, 1); if (G.test?.kartSec) { while (G.don.bekleyen) { const l = G.don.cek(3); G.don.bekleyen--; if (l.length) G.don.al(G.test.kartSec(l)); } return; } G.ui.dondur = 0.22; };
-function kartAc() { if (G.oyuncu.olu) { G.ui.dondur = 0; return; } const l = G.don.cek(3); if (!l.length) { G.don.bekleyen = 0; G.oyuncu.onar(30); return; } G.ui.kartlar(l, G.don.zar, k => { G.don.bekleyen--; G.don.al(k); const ev = G.don.sv(k) && ['kuasar', 'supernova', 'firtina', 'meteor', 'ufuk'].includes(k); G.ses.cal(ev ? 'evrim' : 'kart'); if (ev) { G.beyaz = 0.6; G.silah.dalga(G.oyuncu.p, 70, 200); } if (G.don.bekleyen > 0) return kartAc(); G.ui.kapat(); G.ui.kip('oyun'); G.oyuncu.dokunulmaz = Math.max(G.oyuncu.dokunulmaz, 1.1); if (ev) setTimeout(() => G.ui.duyuru('EVRİM', '', 'iyi'), 60); }, () => { G.don.zar--; G.ses.cal('sec'); kartAc(); }); G.kartZ = G.rt; }
+// Kural: bekleyen seviye sayısı kadar kart ekranı açılır, ne eksik ne fazla. `dondur` yalnız ekran açılmadan önceki kısa ağır çekimdir.
+G.seviyeAtla = () => { if (G.kip !== 'oyun' || !(G.don.bekleyen > 0) || G.oyuncu.olu || G.ui.dondur > 0) return; G.ses.cal('seviye'); efekt.bulut(G.oyuncu.p, 0, 0, 0, [1.2, 2.4, 0.4], 0.8, 2, 22, 1); if (G.test?.kartSec) { while (G.don.bekleyen) { const l = G.don.cek(3); G.don.bekleyen--; if (l.length) G.don.al(G.test.kartSec(l)); } return; } G.ui.dondur = 0.22; };
+function kartAc() { G.ui.dondur = 0; if (G.oyuncu.olu || !(G.don.bekleyen > 0)) return; if (G.kip !== 'seviye') G.kartZ = G.rt; const l = G.don.cek(3); if (!l.length) { G.don.bekleyen = 0; G.oyuncu.onar(30); return; } G.ui.kartlar(l, G.don.zar, k => { if (G.kip !== 'seviye' || G.rt - G.kartZ < 0.28) return; G.don.bekleyen = Math.max(0, G.don.bekleyen - 1); G.don.al(k); const ev = G.don.sv(k) && ['kuasar', 'supernova', 'firtina', 'meteor', 'ufuk'].includes(k); G.ses.cal(ev ? 'evrim' : 'kart'); if (ev) { G.beyaz = 0.6; G.silah.dalga(G.oyuncu.p, 70, 200); } if (G.don.bekleyen > 0) return kartAc(); G.ui.kapat(); G.ui.kip('oyun'); G.oyuncu.dokunulmaz = Math.max(G.oyuncu.dokunulmaz, 1.1); if (ev) setTimeout(() => G.ui.duyuru('EVRİM', '', 'iyi'), 60); }, () => { G.don.zar--; G.ses.cal('sec'); kartAc(); }); }
 
 // ------------------------------------------------------------------ menüler
 const tam = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); };
@@ -131,7 +132,7 @@ export function adim(d) {
   if (G.kip === 'gecis') gecisGuncelle(d); else if (G.kip === 'son') bitisGuncelle(d); kameraGuncelle(d);
   if (canli) nisanAl(); if (canli && !o.olu) { G.silah.at(dO, gir.ates); G.silah.kilitGuncelle(dO, gir.fuze); }
   if (canli && !(o.olu && olumT <= 0)) G.yonetmen.guncelle(dt); if (G.hedefler.length) hedefleriGuncelle(dt); if (G.kip !== 'oldu' || G.hedefler.length || G.silah.esya.length) G.silah.guncelle(dt, dO);
-  if (canli) { G.komboSure -= dt; if (G.komboSure <= 0 && G.kombo) { G.kombo = 0; G.komboSure = 0; } if (G.don.bekleyen && !(G.ui.dondur > 0) && !o.olu && !G.test?.kartSec) G.ui.dondur = 0.05; }
+  if (canli) { G.komboSure -= dt; if (G.komboSure <= 0 && G.kombo) { G.kombo = 0; G.komboSure = 0; } if (G.kip === 'oyun' && G.don.bekleyen > 0 && !(G.ui.dondur > 0) && !o.olu && !G.test?.kartSec) G.ui.dondur = 0.05; }
   if (o.olu && canli) { olumT -= d; if (olumT <= 0) { hat.u.uGri.value = 0; sonucGoster(false); } }
   hedefleriCiz(); G.boss?.ciz(); if (G.kip !== 'oldu' || !o.olu) o.ciz(dt); cevreCiz(dt); cizim.bitir(); efekt.guncelle(dt, kam);
 }
