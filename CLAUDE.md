@@ -39,6 +39,7 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `test/fizik.mjs` momentum, enerji, dönme, soğuma (tarayıcısız)
 - `test/sentez.mjs` bütün ses çeşitleri ve tanımsız ses çağrısı (tarayıcısız)
 - `test/acilis.mjs` derlenmiş dosyanın açılış profili (`npm test` içinde değildir)
+- `test/iscisiz.mjs` Worker engelliyken sesler üretiliyor mu (`npm test` içinde değildir)
 - `test/akis.mjs` gerçek fare/klavye ile menüden Yeni Döngü'ye
 - `test/evrim.mjs` 5 evrim ve tam donanım, 3 gemi, bosslu ve bosssuz
 - `test/ses.mjs` efekt ve müzik düzeyi, kırpılma
