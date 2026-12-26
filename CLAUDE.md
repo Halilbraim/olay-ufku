@@ -32,14 +32,14 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `blender/sdf.py` yüzlerin sarımı dışa bakmalı; ters olursa gövde bembeyaz görünür.
 - Yeni ses: `sentez.js` içindeki `TARIF`'e ekle, düzeyi üçüncü değerdir (en yüksek 50 ms RMS). `node test/sentez.mjs tablo` ölçer, `wav` dinlemek için dosya yazar.
 - Kart ekranı kuralı: bekleyen seviye sayısı kadar açılır. `akis.mjs` bunu denetler.
-- GitHub Pages `dist/` klasörünü yayımlar (`.github/workflows/sayfa.yml`). Kökteki `index.html` yalnız Vite içindir, tek başına bembeyaz açılır.
+- GitHub Pages deponun kökünü yayımlar (Settings → Pages: `master`, `/`). Kökteki `index.html` Vite içindir; ham açılırsa `<!--ham-->` parçası `dist/index.html`'e geçirir, Vite o parçayı siler (`vite.config.js`).
 - `?sektor=2` adres eki oyunu 3. sektörden başlatır.
 - `G.test` bayrakları: `olumsuz`, `bossaGec`, `kartSec`, `bot`, `sakar`, `elle`. `G.test` varken kayıt yazılmaz.
 
 ## Testler
 - `test/fizik.mjs` momentum, enerji, dönme, soğuma (tarayıcısız)
 - `test/sentez.mjs` bütün ses çeşitleri ve tanımsız ses çağrısı (tarayıcısız)
-- `test/canli.mjs` GitHub Pages linkini açıp oyunu başlatır (`npm test` içinde değildir)
+- `test/canli.mjs [adres]` GitHub Pages linkini (ya da verilen adresi) açıp oyunu başlatır (`npm test` içinde değildir)
 - `test/acilis.mjs` derlenmiş dosyanın açılış profili (`npm test` içinde değildir)
 - `test/iscisiz.mjs` Worker engelliyken sesler üretiliyor mu (`npm test` içinde değildir)
 - `test/akis.mjs` gerçek fare/klavye ile menüden Yeni Döngü'ye

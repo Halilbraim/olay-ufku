@@ -2,6 +2,10 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<!--ham: bu dosya Vite'sız açılırsa (GitHub Pages kök klasörü, çift tıklama) derlenmiş oyuna geçer. Vite bu parçayı siler, dist'te bulunmaz.-->
+<style>html{background:#050406}body{display:none}</style>
+<script>location.replace('dist/index.html' + location.search + location.hash)</script>
+<!--/ham-->
 <title>Olay Ufku</title>
 <meta name="claude:search" content="Olay Ufku: tarayıcıda oynanan 3D uzay savaş oyunu. Gemiyi yönetip göktaşlarını, düşmanları ve dört boss'u yok ederek bir kara deliğe doğru ilerlersin; seviye atladıkça kart seçip güçlenirsin. Star Fox ve Vampire Survivors karışımı bir space shooter / rail shooter.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
