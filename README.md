@@ -2,7 +2,14 @@
 
 Tarayıcıda çalışan 3B uzay oyunu. Dört sektör boyunca asteroitleri, düşman filolarını ve dört dev düşmanı parçalayıp kart toplar, güçlenir ve sonunda kara deliğin olay ufkunu geçersin.
 
-**Oynamak için:** `OYUNU_BASLAT.bat` dosyasına çift tıkla. Kurulum ve internet gerekmez, oyun tek bir HTML dosyasıdır (`dist/index.html`).
+![Leviathan hücumu](belge/leviathan.jpg)
+
+**Oynamak için:** projeyi indir, `OYUNU_BASLAT.bat` dosyasına çift tıkla (ya da `dist/index.html` dosyasını tarayıcıda aç). Kurulum ve internet gerekmez, oyun tek bir HTML dosyasıdır.
+
+| | |
+|---|---|
+| ![Başlık ekranı](belge/baslik.jpg) | ![Öğütücü](belge/ogutucu.jpg) |
+| ![Kırılan asteroitler](belge/kirilma.jpg) | ![Tekillik bombası](belge/tekillik.jpg) |
 
 ## Kontroller
 
@@ -19,22 +26,34 @@ Tarayıcıda çalışan 3B uzay oyunu. Dört sektör boyunca asteroitleri, düş
 
 Oyun kolu ve dokunmatik ekran da desteklenir. Ayarlarda yalnız fareyle oynama ve kendiliğinden ateş seçenekleri var.
 
+## Arkasındaki matematik
+
+Hazır model, doku, müzik ya da ses dosyası yoktur; hepsi kodla üretilir.
+
+- **Kara delik.** Her pikselde ışığın Schwarzschild uzayındaki yolu adım adım izlenir: `a = -1,5·h²·r/|r|⁵`. Diskin üstte ve altta görünmesi, Einstein halkası ve gölge bu denklemden çıkar.
+- **Çarpışma.** Normal itme `j = -(1+e)·vₙ / (1/m₁ + 1/m₂)`, teğette Coulomb sürtünmesi. Çizgisel ve açısal momentum korunur; `test/fizik.mjs` bunu 10 bin rasgele çarpışmada ölçer (sapma 10⁻¹⁵).
+- **Kırılma.** Asteroitler Voronoi hücrelerine, gemiler gerçek parçalarına ayrılır. Her parça bütünün o noktadaki hızını taşır: `v + ω × r`. Kor hâlindeki kırık yüzeyler `dT/dt = -k·T⁴` ile soğur.
+- **Leviathan.** Halkaları yaylarla bağlıdır; bu, ayrık dalga denklemidir. Bir yerine vurunca sarsıntı gövde boyunca iki yana yayılır.
+- **Ses.** 162 ses örnek örnek hesaplanır: metal ve buz sönen öz titreşimlerin toplamı, döküntü Poisson dağılımlı tanecikler, kükreme üç biçimlendiricili bir gırtlak modeli, yanından geçen mermi Doppler kaymasıdır.
+
 ## Geliştirme
 
 ```powershell
 npm install
 npm run dev        # http://127.0.0.1:5197
 npm run build      # dist/index.html
-npm test           # akış, evrimler, ses ve denge testleri (Chrome gerekir)
+npm test           # fizik, ses, akış, evrim, dokunma ve denge testleri (Chrome gerekir)
 ```
 
-Modelleri değiştirmek için `blender/modeller.py` düzenlenir, sonra:
+Modeller Blender 5.3 içinde Python ile üretilir (`blender/*.py`). Değiştirdikten sonra:
 
 ```powershell
 ./blender/uret.ps1 -Onizle
 npm run modeller
 ```
 
+Klasörler: `src/` oyun, `src/goruntu/` görüntü hattı, `blender/` model üreteçleri, `test/` denetimler, `dist/` derlenmiş oyun.
+
 ## Kullanılanlar
 
-Three.js, Vite, Blender 5.3 (bütün modeller Python ile üretilir), Krona One ve Chakra Petch yazı tipleri (SIL Open Font License). Hazır model, doku, müzik ya da ses dosyası yoktur; hepsi kodla üretilir.
+Three.js, Vite, Blender. Yazı tipleri Krona One ve Chakra Petch. Lisans metinleri `lisanslar/` klasöründe.
