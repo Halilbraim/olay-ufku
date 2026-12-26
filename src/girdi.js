@@ -11,6 +11,8 @@ export class Girdi {
     addEventListener('blur', () => { this.t.clear(); this.f.sol = this.f.sag = false; if (oyunda() && !G.test) G.duraklat?.(); });
     const yer = e => { this.fare.x = (e.clientX / innerWidth) * 2 - 1; this.fare.y = 1 - (e.clientY / innerHeight) * 2; };
     addEventListener('pointermove', e => { if (e.pointerType === 'touch') { if (e.pointerId === this.dk.id) { const k = 2.1 * G.sinir.x / Math.min(innerWidth, 900) * 2; this.dk.x += (e.clientX - this.dk.px) * k; this.dk.y -= (e.clientY - this.dk.py) * k; this.dk.px = e.clientX; this.dk.py = e.clientY; } return; } this.kol = false; yer(e); });
+    // menüdeki ilk dokunuş da sayılır: ipuçları ve düğmeler baştan dokunmatiğe göre gelir; fareye dönülürse geri alınır
+    addEventListener('pointerdown', e => { if (e.pointerType === 'touch') this.dokunAc(); else if (e.pointerType === 'mouse' && this.dokunmatik) { this.dokunmatik = false; document.body.classList.remove('dokunmatik'); } }, true);
     tuval.addEventListener('pointerdown', e => { G.ses?.baslat(); if (e.pointerType === 'touch') { this.dokunAc(); if (this.dk.id === null) { this.dk.id = e.pointerId; this.dk.px = e.clientX; this.dk.py = e.clientY; } return; } yer(e); if (e.button === 0) this.f.sol = true; if (e.button === 2) this.f.sag = true; if (e.button === 1) { this.bombaBas = true; e.preventDefault(); } });
     addEventListener('pointerup', e => { if (e.pointerId === this.dk.id) this.dk.id = null; if (e.button === 0) this.f.sol = false; if (e.button === 2) this.f.sag = false; });
     addEventListener('pointercancel', e => { if (e.pointerId === this.dk.id) this.dk.id = null; });
