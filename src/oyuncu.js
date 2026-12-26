@@ -29,7 +29,7 @@ export class Oyuncu {
 
   sifirla() {
     this.tur = G.kayit?.gemi || 'gemi1'; this.p.set(0, -1, 0); this.v.set(0, 0, 0); this.yaw = this.pitch = this.roll = 0;
-    this.hp = G.don?.S.hp || 100; this.sh = G.don?.S.sh || 50; this.shBekle = 0; this.atil = 0; this.atilBekle = 0; this.dokunulmaz = 0; this.zaman = G.don?.S.zamanMax || 2.6; this.zamanAcik = false; this.zamanYorgun = false; this.kutle = 0; this.vurus = 9; this.olu = false; this.donus = 0; this.dirildi = false; this.geri = 0; this.dis = v3();
+    this.hp = G.don?.S.hp || 100; this.sh = G.don?.S.sh || 50; this.shBekle = 0; this.atil = 0; this.atilBekle = 0; this.dokunulmaz = 0; this.zaman = G.don?.S.zamanMax || 2.6; this.zamanAcik = false; this.zamanYorgun = false; this.kutle = 0; this.vurus = 9; this.olu = false; this.donus = 0; this.dirildi = false; this.geri = 0; this.dis = v3(); this.yalpa = { ax: 0, ay: 0, x: 0, y: 0 };
     for (const z of this.izler) G.efekt?.izBirak(z); this.izler = [];
   }
 
@@ -56,7 +56,8 @@ export class Oyuncu {
     // yönelim: burun nişana bakar, gövde yana yatar
     const dx = G.nisan.x - this.p.x, dy = G.nisan.y - this.p.y, dz = Math.max(20, -G.nisan.z);
     this.yaw = damp(this.yaw, Math.atan2(-dx, dz) * 0.75, 12, dt); this.pitch = damp(this.pitch, Math.atan2(dy, dz) * 0.7 + this.v.y * 0.006, 12, dt); this.roll = damp(this.roll, -this.v.x * 0.026, 9, dt);
-    const t = G.rt; _e.set(this.pitch + Math.sin(t * 1.7) * 0.012, this.yaw, this.roll + Math.sin(t * 1.1) * 0.02 + this.donus * TAU * (this.donusY || 1) * (this.donus > 0 ? 1 : 0)); this.q.setFromEuler(_e);
+    const Q = this.yalpa, d1 = Math.min(dt, 0.03); Q.x += (-150 * Q.ax - 9 * Q.x) * d1; Q.y += (-120 * Q.ay - 7 * Q.y) * d1; Q.ax += Q.x * d1; Q.ay += Q.y * d1; // sönümlü yay: darbeden sonra gövde sallanıp durulur
+    const t = G.rt; _e.set(this.pitch + Q.ax + Math.sin(t * 1.7) * 0.012, this.yaw, this.roll + Q.ay + Math.sin(t * 1.1) * 0.02 + this.donus * TAU * (this.donusY || 1) * (this.donus > 0 ? 1 : 0)); this.q.setFromEuler(_e);
     // kalkan
     this.shBekle -= dt; if (this.shBekle <= 0 && this.sh < S.sh) { if (this.sh <= 0) G.ses.cal('kalkanDol'); this.sh = Math.min(S.sh, this.sh + S.shHiz * dt); }
     // zaman genleşmesi
@@ -73,6 +74,7 @@ export class Oyuncu {
       const e = Math.min(this.sh, m); this.sh -= e; m -= e; G.ses.cal('kalkan');
       if (this.sh <= 0) { this.sh = 0; G.ses.cal('kalkanKir'); this.dokunulmaz = 0.5; G.efekt.bulut(this.p, 0, 0, 0, [0.7, 2.4, 3.4], 0.5, 2, 9, 1); if (this.S.ufuk) G.silah.dalga(this.p, 46, 240 * this.S.genel); }
     }
+    if (yon) { this.yalpa.y += clamp(yon.x - this.p.x, -1, 1) * -(1.5 + m * 0.10); this.yalpa.x += clamp(yon.y - this.p.y, -1, 1) * (0.8 + m * 0.05); }
     if (m > 0) { this.hp -= m; this.dokunulmaz = Math.max(this.dokunulmaz, 0.55); G.ses.cal('govde'); G.efekt.carpma(this.p, [6, 2, 0.6], 14, 22); G.donma = Math.max(G.donma, 0.05); }
     if (this.hp <= 0) {
       if (G.kayit.hangar.dirilis && !this.dirildi) { this.dirildi = true; this.hp = this.S.hp * 0.5; this.sh = this.S.sh; this.dokunulmaz = 2.5; G.silah.dalga(this.p, 90, 500); G.ui.duyuru('YEDEK REAKTÖR', 'Bir daha olmaz', 'iyi'); G.ses.cal('evrim'); return true; }
@@ -80,6 +82,8 @@ export class Oyuncu {
     }
     return true;
   }
+  // çarpma: gemi temas noktasından uzağa savrulur, kol (r × J) kadar da yalpalar
+  savur(p, g) { _a.set(this.p.x - p.x, this.p.y - p.y, 0); if (_a.lengthSq() < 0.01) _a.set(rnd(-1, 1), rnd(-1, 1), 0); _a.normalize(); this.dis.x = _a.x * g; this.dis.y = _a.y * g; this.yalpa.y += -_a.x * g * 0.22; this.yalpa.x += _a.y * g * 0.10; }
   onar(n) { this.hp = Math.min(this.S.hp, this.hp + n); }
 
   dunyaya(l, out) { return out.set(l[0], l[1], l[2]).applyQuaternion(this.q).add(this.p); }

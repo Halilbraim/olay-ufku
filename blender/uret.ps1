@@ -1,6 +1,6 @@
 # Bütün modelleri gruplara bölüp paralel Blender süreçlerinde üretir.
 # Kullanım: ./uret.ps1 [-Onizle] [-Grup gemi,dusman]
-param([switch]$Onizle, [string[]]$Grup = @('gemi', 'dusman', 'boss1', 'boss2', 'boss3', 'boss4', 'cevre'))
+param([switch]$Onizle, [string[]]$Grup = @('gemi', 'dusman', 'boss1', 'boss2', 'boss2b', 'boss3', 'boss4', 'cevre'))
 $b = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'
 $kok = $PSScriptRoot
 New-Item -ItemType Directory -Force "$kok\cikti" | Out-Null

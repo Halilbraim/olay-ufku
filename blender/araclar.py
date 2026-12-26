@@ -18,9 +18,21 @@ MALZEME = {
     'pas':    ((0.30, 0.17, 0.10), 0.35, 0.75, 0.0, 0),
     'sari':   ((0.78, 0.52, 0.08), 0.2, 0.5, 0.0, 0),
     'buz':    ((0.45, 0.66, 0.78), 0.1, 0.22, 0.0, 0),
+    'dis':    ((0.80, 0.86, 0.84), 0.0, 0.22, 0.0, 0),
+    'et':     ((0.30, 0.05, 0.09), 0.0, 0.30, 0.0, 0),
     'isik':   ((1.0, 1.0, 1.0), 0.0, 0.5, 1.0, 1),
     'isik2':  ((1.0, 1.0, 1.0), 0.0, 0.5, 0.45, 1),
 }
+
+
+MODELLER = {}  # ad -> (grup, üretici)
+
+
+def model(grup):
+    def sar(fn):
+        MODELLER[fn.__name__] = (grup, fn)
+        return fn
+    return sar
 
 
 class Model:
@@ -271,20 +283,27 @@ def disa_aktar(ob, yol, ao_isin=40):
         ao_on[k] = v
         return v
 
+    # yontulmuş yüzeylerde renk, malzeme ve normal köşede durur (bkz. sdf.py)
+    oz = None
+    if 'o_mat' in me.attributes:
+        oz = [[tuple(d.color) for d in me.attributes['o_mat'].data], [tuple(d.color) for d in me.attributes['o_renk'].data], [d.vector.copy() for d in me.attributes['o_nrm'].data]]
     adlar = [m.name.split('.')[0] for m in me.materials]
     tekil, vert, idx = {}, [], []
     lo = [1e9] * 3; hi = [-1e9] * 3
     for t in me.loop_triangles:
         ad = adlar[t.material_index]
-        renk, metal, puruz, isima, vurgu = MALZEME[ad]
+        if ad != 'ozel':
+            renk, metal, puruz, isima, vurgu = MALZEME[ad]
         for li, vi in zip(t.loops, t.vertices):
             n = Vector(kn[li].vector)
             c = kos[vi]
+            if ad == 'ozel':
+                n = oz[2][vi].normalized(); renk = oz[1][vi][:3]; metal, puruz, isima, _ = oz[0][vi]; vurgu = 1 if isima > .04 else 0
             anah = (vi, round(n.x, 2), round(n.y, 2), round(n.z, 2), ad)
             j = tekil.get(anah)
             if j is None:
                 j = len(vert); tekil[anah] = j
-                a = 1.0 if isima else ao(vi, n)
+                a = 1.0 if isima > .3 else ao(vi, n)
                 p = (c.x, c.z, -c.y)
                 for q in range(3):
                     lo[q] = min(lo[q], p[q]); hi[q] = max(hi[q], p[q])

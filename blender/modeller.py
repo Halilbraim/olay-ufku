@@ -3,19 +3,12 @@ import sys, os, math, random, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 from mathutils import Vector, Matrix, noise
-from araclar import Model, disa_aktar, donustur
+from araclar import Model, disa_aktar, donustur, model, MODELLER
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CIKTI = os.path.join(KOK, 'blender', 'cikti')
 os.makedirs(CIKTI, exist_ok=True)
-MODELLER = {}
-
-
-def model(grup):
-    def sar(fn):
-        MODELLER[fn.__name__] = (grup, fn)
-        return fn
-    return sar
+import bosslar, leviathan  # noqa: E402  (yontulmuş modeller kendini MODELLER'e yazar)
 
 
 def motor(m, x, z, y0, y1, r, ayna=True, seg=22, kabuk='beyaz'):
@@ -197,22 +190,31 @@ def diken(m):  # güdümlü mayın
 
 
 @model('dusman')
-def kale(m):  # ağır zırhlı
-    m.govde([(1.2, .5, .5, 0, 4), (.7, .85, .75, 0, 4), (-.8, 1.0, .85, 0, 4), (-1.9, .7, .6, 0, 4)], 24, 'koyu', yumusak=30)
-    for s in (1, -1):  # ön zırh plakaları
-        m.levha([(.12, .15), (.12, 1.35), (1.0, 1.75), (1.95, 1.05), (2.05, .15)], .32, 'kizil', (0, 1.25, 0), (0 if s > 0 else 180, 0, -14 if s > 0 else 14), .07, True, 'xz')
-        m.levha([(.35, .35), (.35, 1.05), (1.0, 1.3), (1.6, .85), (1.65, .35)], .40, 'koyu', (0, 1.27, 0), (0 if s > 0 else 180, 0, -14 if s > 0 else 14), .04, True, 'xz')
-    m.kutu((.16, .5, 2.7), (0, 1.2, 0), mat='koyu', pah=.04)
-    m.torna([(0, 1.72), (.24, 1.66), (.30, 1.5), (.42, 1.5), (.42, 1.2)], 18, 'isik', matfn=lambda c, n: 'isik' if c.y > 1.55 else 'metal')
-    m.kutu((.7, 2.2, .7), (1.75, -.3, 0), mat='koyu', pah=.1, on=(.8, .8), ayna=True, seg=2)
+def kale(m):  # ağır zırhlı: dört ön plaka (kale_plaka) ayrı modeldir, ateş ederken açılır
+    m.govde([(1.15, .45, .45, 0, 4), (.7, .85, .75, 0, 4), (-.8, 1.0, .85, 0, 4), (-1.9, .7, .6, 0, 4)], 24, 'koyu', yumusak=30, matfn=lambda c, n: 'kizil' if n.z > .6 and c.y < -.4 else 'koyu')
+    m.torna([(1.05, .95), (1.15, 1.15), (.95, 1.35), (.62, 1.38), (.55, 1.15)], 26, 'metal')
+    m.torna([(0, 1.72), (.26, 1.66), (.34, 1.5), (.50, 1.42), (.55, 1.15)], 20, 'isik', matfn=lambda c, n: 'isik' if c.y > 1.48 else 'metal')
+    for i in range(6):
+        a = i * math.pi / 3; m.kutu((.10, .34, .30), (math.cos(a) * .78, 1.36, math.sin(a) * .78), (0, -math.degrees(a) + 90, 0), 'isik2', .01)
+    for sx in (1, -1):
+        for sz in (1, -1): m.boru([(sx * .55, .9, sz * .45), (sx * .95, 1.0, sz * .8)], .16, 'metal', 8)
+    m.kutu((.7, 2.2, .7), (1.75, -.3, 0), mat='koyu', pah=.1, on=(.8, .8), ayna=True, seg=2); m.kutu((.9, .7, .34), (1.25, -.5, 0), mat='gri', pah=.05, ayna=True)
     for dx in (-.16, .16):
         m.torna([(0, 0), (.13, 0), (.13, 1.3), (.18, 1.32), (.18, 1.75), (.10, 1.76), (.08, 1.4), (0, 1.4)], 12, 'metal', (1.75 + dx, .7, 0), ayna=True)
     m.kutu((.05, 1.4, .4), (2.12, -.3, 0), mat='isik2', pah=.01, ayna=True)
-    m.levha([(-.4, 0), (-1.5, 1.1), (-2.3, 1.2), (-1.9, 0)], .2, 'kizil', (.5, 0, .7), (0, 20, 0), .04, True, 'yz')
-    m.ayrinti((-.7, .7), (-1.5, .3), .86, 14, 9, (.12, .32), (.05, .1))
+    m.levha([(-.4, 0), (-1.5, 1.1), (-2.5, 1.35), (-2.1, .5), (-1.9, 0)], .2, 'kizil', (.5, 0, .7), (0, 20, 0), .04, True, 'yz')
+    m.levha([(-.6, 0), (-1.5, -.8), (-2.2, -.9), (-1.8, 0)], .16, 'koyu', (.5, 0, -.7), (0, -20, 0), .04, True, 'yz')
+    m.ayrinti((-.7, .7), (-1.5, .3), .86, 14, 9, (.12, .32), (.05, .1)); m.ayrinti((-.6, .6), (-1.5, .3), -.86, 10, 10, (.12, .32), (.05, .1))
     for x in (.45, -.45):
-        m.torna([(.32, -1.7), (.40, -2.3), (.3, -2.3), (0, -2.0)], 14, 'metal', (x, 0, 0))
-        m.torna([(0, -2.04), (.3, -2.12)], 14, 'isik', (x, 0, 0))
+        m.torna([(.32, -1.7), (.42, -2.4), (.32, -2.4), (0, -2.0)], 14, 'metal', (x, 0, 0)); m.torna([(0, -2.04), (.31, -2.14)], 14, 'isik', (x, 0, 0))
+
+
+@model('dusman')
+def kale_plaka(m):  # sağ üst plaka: iç köşesi orijinde; ötekiler aynalanıp döndürülür
+    m.levha([(.06, .06), (.06, 1.28), (.92, 1.66), (1.85, 1.0), (1.96, .06)], .30, 'kizil', pah=.07, duzlem='xz')
+    m.levha([(.28, .28), (.28, .98), (.92, 1.22), (1.5, .78), (1.55, .28)], .42, 'koyu', pah=.04, duzlem='xz')
+    m.levha([(.5, .42), (.5, .52), (1.35, .52), (1.38, .42)], .46, 'isik2', pah=0, duzlem='xz')
+    for x, z in ((.18, .18), (.18, 1.2), (1.78, .18), (.95, 1.5)): m.torna([(0, .2), (.07, .2), (.07, -.2), (0, -.2)], 8, 'metal', (x, 0, z))
 
 
 @model('dusman')
@@ -242,6 +244,10 @@ def tasiyici(m):  # taşıyıcı: dron bırakan büyük gemi
     m.kutu((1.2, 2.2, .9), (0, -1.7, 1.6), mat='koyu', pah=.12, on=(.6, .6), ust=(.7, .8), seg=2)
     m.kutu((.9, .1, .14), (0, -.75, 1.75), mat='isik', pah=.02)
     m.boru([(0, -2.0, 2.0), (0, -2.0, 3.2)], lambda t: .08 - t * .05, 'metal')
+    bosslar.pencere(m, 16, (2.02, 2.6, .35), (.004, -.36, 0), (.04, .14, .07), tohum=8); bosslar.pencere(m, 14, (1.75, 3.2, -.55), (.02, -.40, 0), (.04, .14, .07), tohum=9)
+    for y in (1.2, -.4, -2.0): m.kutu((1.9, .22, 1.86), (2.95, y, -.1), mat='gri', pah=.05, ayna=True)
+    m.levha([(1.4, 0), (-.6, 1.3), (-2.6, 1.7), (-3.4, 1.5), (-2.4, 0)], .22, 'kizil', (1.1, -.8, 1.1), (0, 26, 0), .05, True, 'yz')
+    for k in range(5): m.kutu((.9, .10, .06), (2.75, 2.2 - k * .30, -.62), mat='isik2', pah=0, ayna=True)
     for i in range(3):
         m.torna([(0, 0), (.3, 0), (.36, -.7), (.28, -.7), (0, -.3)], 14, 'metal', (-1 + i, -4.1, .1))
         m.torna([(0, -.35), (.28, -.42)], 14, 'isik', (-1 + i, -4.1, .1))
@@ -258,198 +264,6 @@ def taret(m):  # namlular +Y'ye bakar, taban -Z'de
     for dx in (-.26, .26):
         m.torna([(0, 0), (.14, 0), (.12, 1.2), (.17, 1.22), (.17, 1.6), (.09, 1.61), (.07, 1.3), (0, 1.3)], 12, 'metal', (dx, .4, .22), ayna=False)
     m.kutu((.4, .08, .10), (0, .52, .47), mat='isik', pah=.02)
-
-
-# ================================================================ BOSS PARÇALARI
-@model('boss1')
-def ogutucu(m):  # 1. boss gövdesi: dev maden öğütücüsü. ağzı +Y'de
-    m.torna([(4.2, 2.6), (5.2, 2.9), (6.4, 2.3), (7.2, 1.0), (7.3, -1.5), (6.4, -3.4), (4.6, -4.4), (2.0, -4.8), (0, -4.8)], 40, 'pas', pah=.0,
-            matfn=lambda c, n: 'sari' if 2.35 < c.y or (abs(c.y + .3) < 1.3 and int((math.atan2(c.z, c.x) + 4) * 6.366) % 5 == 0) else ('koyu' if c.y < -3 else 'pas'), yumusak=25)
-    m.torna([(4.2, 2.6), (3.9, 1.4), (3.4, 0), (2.6, -1.6), (1.6, -2.6), (0, -2.8)], 40, 'siyah')
-    m.halka(6.0, .1, (0, 2.45, 0), kare=(.7, .5), mat='koyu', seg=40)
-    for i in range(16):
-        a = i * math.pi / 8
-        c, s = math.cos(a), math.sin(a)
-        m.kutu((.8, 4.2, .5), (c * 7.15, -.4, s * 7.15), (0, -math.degrees(a) + 90, 0), 'koyu', .08, on=(.6, .8))
-        if i % 2 == 0:
-            m.kutu((.24, 2.4, .12), (c * 7.45, -.3, s * 7.45), (0, -math.degrees(a) + 90, 0), 'isik2', .02)
-    for i in range(6):  # iskelet bacakları
-        a = i * math.pi / 3 + .26
-        c, s = math.cos(a), math.sin(a)
-        m.boru([(c * 5.4, -3.2, s * 5.4), (c * 6.4, -5.2, s * 6.4), (c * 4.2, -7.4, s * 4.2), (0, -8.4, 0)], .34, 'gri', 8)
-    m.torna([(0, -4.6), (2.2, -4.6), (2.4, -6.2), (1.9, -8.6), (2.3, -9.4), (1.8, -9.5), (0, -8.8)], 24, 'koyu')
-    m.torna([(0, -8.9), (1.8, -9.2)], 24, 'isik')
-    rg = random.Random(3)
-    for i in range(70):
-        a = rg.uniform(0, 6.283); y = rg.uniform(-2.6, 1.4); r = 7.2 if y > -1.5 else 6.7
-        m.kutu((rg.uniform(.3, .9), rg.uniform(.3, 1.2), rg.uniform(.2, .5)), (math.cos(a) * r, y, math.sin(a) * r), (0, -math.degrees(a) + 90, 0), rg.choice(['koyu', 'pas', 'gri', 'metal']), .04)
-
-
-@model('boss1')
-def ogutucu_dis(m):  # dönen dişli halka
-    m.halka(3.7, .1, kare=(.8, .9), mat='metal', seg=36)
-    m.halka(3.72, .1, (0, .2, 0), kare=(.9, .2), mat='sari', seg=36)
-    for i in range(14):
-        a = i * 2 * math.pi / 14
-        c, s = math.cos(a), math.sin(a)
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=.52, radius2=.03, depth=1.9)
-        yon = Vector((-c, .55, -s)).normalized()
-        q = yon.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-        bmesh.ops.transform(bm, matrix=Matrix.Translation(Vector((c * 3.0, .55, s * 3.0))) @ q, verts=bm.verts)
-        m.ekle(bm, 'metal', pah=.03)
-
-
-@model('boss1')
-def ogutucu_kol(m):  # kol + matkap/top başlığı. kök (0,0,0), kol +X yönünde uzanır, başlık +Y'ye bakar
-    m.kure(1.0, (0, 0, 0), 'koyu')
-    m.kutu((4.4, .9, .9), (2.4, 0, 0), mat='sari', pah=.12, seg=2)
-    m.kutu((3.8, 1.05, .35), (2.4, 0, 0), mat='koyu', pah=.05)
-    m.boru([(.6, .2, .6), (2.4, .1, .85), (4.4, .2, .6)], .13, 'bakir'); m.boru([(.6, .2, -.6), (2.4, .1, -.85), (4.4, .2, -.6)], .13, 'bakir')
-    m.kure(1.1, (4.9, 0, 0), 'koyu')
-    m.torna([(0, -1.6), (.9, -1.5), (1.25, -.6), (1.3, 1.0), (1.0, 1.5), (0, 1.5)], 20, 'pas', (4.9, 0, 0), matfn=lambda c, n: 'sari' if .2 < c.y < .8 else 'pas')
-    m.torna([(1.0, 1.4), (.95, 2.3), (1.1, 2.4), (1.05, 2.9), (.7, 2.95), (.6, 2.0), (0, 1.9)], 20, 'metal', (4.9, 0, 0))
-    m.torna([(0, 2.1), (.62, 2.2)], 20, 'isik', (4.9, 0, 0))
-    m.halka(1.32, .1, (4.9, -.3, 0), kare=(.16, .5), mat='isik2', seg=24)
-
-
-@model('boss1')
-def cekirdek(m):  # ortak zayıf nokta
-    m.kure(1.5, mat='isik', bol=3, matfn=lambda c, n: 'isik' if abs(noise.noise(c * 1.1)) < .16 else 'siyah')
-    for d in ((0, 0, 0), (90, 0, 0), (0, 0, 90)):
-        m.halka(1.72, .1, don=d, kare=(.22, .42), mat='koyu', seg=32)
-    for i in range(6):
-        v = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)][i]
-        m.kure(.42, Vector(v) * 1.75, 'metal', bol=2)
-
-
-@model('boss2')
-def lev_bas(m):  # Leviathan başı, ağzı +Y
-    def renk(c, n): return 'buz' if n.z > .3 else 'koyu'
-    m.govde([(3.8, .5, .35, .9, 2.6), (3.0, 1.2, .7, .95, 2.6), (1.6, 1.9, 1.1, .8, 2.6), (0, 2.3, 1.7, .4, 2.6), (-1.6, 2.1, 1.9, 0, 2.6), (-2.6, 1.7, 1.6, 0, 2.6)], 26, matfn=renk)
-    for i, (x, y, z, r) in enumerate([(.9, 2.3, 1.45, 1.0), (1.4, 1.2, 1.7, 1.5), (1.8, -.1, 1.8, 2.1), (1.9, -1.4, 1.6, 2.6)]):  # boynuzlar
-        m.boru([(x, y, z), (x * 1.35, y - .8 * r, z + .55 * r), (x * 1.6, y - 1.9 * r, z + .75 * r)], lambda t, r=r: .20 * r * (1 - t) + .02, 'buz', 7, ayna=True)
-    for x, y, z in ((1.25, 2.35, 1.05), (1.75, 1.35, 1.05), (2.05, .4, .95)):
-        m.kure(.27, (x, y, z), 'isik', bol=2, ayna=True)
-    for i in range(7):
-        x = -1.05 + i * .35
-        y = 3.1 - abs(x) * .55
-        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=.15, radius2=.01, depth=.8)
-        bmesh.ops.transform(bm, matrix=Matrix.Translation((x, y, .22)) @ Matrix.Rotation(math.pi, 4, 'X'), verts=bm.verts)
-        m.ekle(bm, 'metal', yumusak=60)
-    m.torna([(0, 1.0), (.8, .9), (1.0, .2)], 18, 'isik', (0, .3, -.2))
-    m.levha([(1.9, .4), (3.6, -1.6), (3.8, -2.8), (2.6, -2.2), (1.7, -1.9)], .22, 'buz', (0, 0, .4), (0, -18, 0), .05, True)
-
-
-@model('boss2')
-def lev_cene(m):  # alt çene, menteşe (0,0,0)
-    m.govde([(3.4, .4, .16, -.1, 2.6), (2.4, 1.1, .3, -.15, 2.6), (.8, 1.7, .45, -.2, 2.6), (-.6, 1.6, .5, -.2, 2.6)], 20, matfn=lambda c, n: 'koyu' if n.z > .2 else 'buz')
-    for i in range(6):
-        x = -.9 + i * .36
-        y = 2.9 - abs(x) * .7
-        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=.14, radius2=.01, depth=.75)
-        bmesh.ops.transform(bm, matrix=Matrix.Translation((x, y, .4)), verts=bm.verts)
-        m.ekle(bm, 'metal', yumusak=60)
-
-
-@model('boss2')
-def lev_segman(m):
-    m.torna([(0, 1.5), (1.0, 1.5), (1.15, 1.1), (1.75, .7), (1.95, -.2), (1.7, -1.0), (1.1, -1.4), (0, -1.4)], 24, 'koyu', matfn=lambda c, n: 'koyu' if c.y > .9 or c.y < -.9 else ('buz' if c.z > -.5 else 'koyu'))
-    m.halka(1.12, .1, (0, 1.32, 0), kare=(.12, .16), mat='isik', seg=28)
-    for a in (-52, 0, 52):  # sırt plakaları
-        m.levha([(-1.5, 0), (-1.9, 1.3), (-.2, .95), (1.0, 0)], .26, 'buz', (0, 0, 0), (0, a, 0), .05, False, 'yz') if False else None
-        bm = bmesh.new()
-        ps = [(-1.2, 1.65), (-2.1, 2.9), (-.1, 2.25), (1.0, 1.6)]
-        L = [bm.verts.new((.13, y, z)) for y, z in ps]; R = [bm.verts.new((-.13, y, z)) for y, z in ps]
-        bm.faces.new(L); bm.faces.new(list(reversed(R)))
-        for i in range(4):
-            j = (i + 1) % 4; bm.faces.new((L[i], R[i], R[j], L[j]))
-        donustur(bm, (0, 0, 0), (0, a, 0)); m.ekle(bm, 'buz', pah=.05)
-    m.levha([(1.7, .6), (3.2, -.6), (3.3, -1.6), (1.6, -.7)], .16, 'koyu', don=(0, 20, 0), pah=.04, ayna=True)
-    for i in range(5):
-        a = math.radians(200 + i * 35)
-        m.kutu((.3, 1.1, .3), (math.cos(a) * 1.78, 0, math.sin(a) * 1.78), (0, -math.degrees(a) + 90, 0), 'metal', .05)
-
-
-@model('boss2')
-def lev_kuyruk(m):
-    m.govde([(1.4, 1.1, 1.1, 0, 2.2), (0, 1.2, 1.2, 0, 2.2), (-2, .7, .7, 0, 2.2), (-4.4, .12, .12, 0, 2.2)], 18, matfn=lambda c, n: 'buz' if n.z > .2 else 'koyu')
-    m.levha([(-1.5, .6), (-3.8, 2.6), (-5.2, 2.9), (-4.2, .1), (-5.2, -2.9), (-3.8, -2.6), (-1.5, -.6)], .18, 'buz', pah=.05, duzlem='yz')
-    m.halka(1.12, .1, (0, 1.2, 0), kare=(.12, .16), mat='isik', seg=24)
-
-
-@model('boss3')
-def amiral(m):  # 3. boss: savaş gemisi (boy ~64). Burun +Y
-    def renk(c, n):
-        if n.z > .5 and int((c.y + 100) / 5) % 4 == 0: return 'kizil'
-        return 'koyu'
-    ks = [(32, .6, .8, -.6, 5), (28, 2.2, 1.6, -.3, 5), (18, 3.6, 2.6, 0, 5), (6, 4.4, 3.2, 0, 5), (-8, 5.0, 3.6, 0, 5), (-20, 5.4, 3.9, 0, 5), (-28, 4.4, 3.4, 0, 5)]
-    tam = []
-    for a, b in zip(ks, ks[1:]):
-        for t in range(3):
-            f = t / 3
-            tam.append(tuple(a[i] + (b[i] - a[i]) * f for i in range(4)) + (5,))
-    tam.append(ks[-1])
-    m.govde(tam, 28, matfn=renk, yumusak=25)
-    m.kutu((2.2, 26, 1.0), (4.6, -6, 1.4), mat='gri', pah=.15, on=(.4, .5), ayna=True, seg=2)
-    m.kutu((2.2, 30, 1.2), (4.7, -5, -1.6), mat='koyu', pah=.15, on=(.4, .5), ayna=True, seg=2)
-    m.kutu((.25, 24, .3), (5.75, -6, -.1), mat='isik2', pah=.03, ayna=True)
-    m.kutu((3.6, 9, 2.4), (0, -14, 4.6), mat='koyu', pah=.25, on=(.8, .7), ust=(.8, .85), seg=2)
-    m.kutu((2.6, 5, 2.6), (0, -15.5, 6.8), mat='gri', pah=.2, on=(.8, .8), ust=(.75, .8), seg=2)
-    m.kutu((4.8, 2.0, .9), (0, -14.6, 8.2), mat='koyu', pah=.12, on=(.85, .7))
-    m.kutu((4.0, .12, .3), (0, -13.58, 8.25), mat='isik', pah=.02)
-    m.kutu((2.3, .12, .25), (0, -12.95, 7.1), mat='isik2', pah=.02)
-    for x, h in ((-1.2, 4), (0, 6), (1.2, 3.4)):
-        m.boru([(x, -16.5, 8.3), (x, -16.8, 8.3 + h)], lambda t: .14 - t * .1, 'metal')
-    m.kutu((1.4, 14, .7), (0, 12, 2.9), (-4, 0, 0), 'gri', .1, on=(.5, .6), seg=2)
-    m.levha([(4.5, -14), (9.5, -20), (10.5, -27), (8, -25), (4.5, -26)], .7, 'kizil', don=(0, 14, 0), pah=.12, ayna=True, uc=lambda x, y: 1.3 - (x - 4.5) * .13)
-    m.levha([(4.5, -14), (8.0, -19), (8.8, -25), (4.5, -26)], .6, 'koyu', don=(0, -20, 0), pah=.12, ayna=True)
-    for x, z, r in ((-2.4, .9, 1.7), (2.4, .9, 1.7), (0, -1.6, 1.8)):
-        m.torna([(0, 0), (r * .9, 0), (r, -1.2), (r * .84, -3.6), (r * .72, -3.6), (r * .8, -1.6), (0, -1.2)], 24, 'metal', (x, -27.5, z))
-        m.torna([(0, -1.5), (r * .78, -1.9)], 24, 'isik', (x, -27.5, z))
-    m.torna([(0, 0), (1.0, 0), (1.0, 5.2), (1.25, 5.3), (1.25, 6.4), (.8, 6.4), (.7, 5), (0, 5)], 20, 'metal', (0, 27.2, -2.0))
-    m.torna([(0, 5.1), (.72, 5.2)], 20, 'isik', (0, 27.2, -2.0))
-    m.ayrinti((-3.2, 3.2), (-26, 16), 3.35, 110, 31, (.4, 1.6), (.1, .5))
-    m.ayrinti((-2.2, 2.2), (-24, -6), 5.05, 60, 32, (.5, 1.8), (.12, .5), yon='x', ayna=True)
-    m.ayrinti((-1.8, 1.8), (-4, 6), 4.5, 26, 35, (.5, 1.5), (.12, .4), yon='x', ayna=True)
-    m.ayrinti((4.0, 5.4), (-18, 5), 1.95, 30, 33, (.3, .9), (.08, .25), ayna=True)
-    for i in range(9):
-        m.kutu((.14, .8, .14), (3.95 + .12 * i, 14 - i * 2.2, .75), mat='isik', pah=.02, ayna=True)
-
-
-@model('boss4')
-def goz_kure(m):  # 4. boss: Tekillik Gözü. Bebek +Y
-    def renk(c, n):
-        r = (c.x ** 2 + c.z ** 2) ** .5
-        if c.y > 0 and r < .95: return 'siyah'
-        if c.y > 0 and r < 1.7: return 'isik'
-        if c.y > 0 and r < 1.95: return 'metal'
-        return 'koyu' if abs(noise.noise(c * .9 + Vector((3, 1, 2)))) > .05 else 'isik2'
-    m.kure(3.4, mat='koyu', bol=5, matfn=renk)
-    m.halka(2.05, .1, (0, 2.72, 0), kare=(.3, .4), mat='metal', seg=40)
-    for i in range(12):
-        a = i * math.pi / 6
-        c, s = math.cos(a), math.sin(a)
-        m.levha([(-.6, 3.2), (.6, 3.2), (.35, 4.3), (0, 4.9), (-.35, 4.3)], .3, 'koyu', (0, .4, 0), (0, math.degrees(a), 0), .06, False, 'xz')
-
-
-@model('boss4')
-def goz_halka(m):  # jiroskop halkası
-    m.halka(7.0, .1, kare=(.55, 1.0), mat='koyu', seg=72)
-    m.halka(7.0, .1, kare=(.70, .34), mat='metal', seg=72)
-    m.halka(7.32, .1, kare=(.08, .16), mat='isik', seg=72)
-    for i in range(12):
-        a = i * math.pi / 6
-        c, s = math.cos(a), math.sin(a)
-        m.kutu((1.7, 1.35, .95), (c * 7, 0, s * 7), (0, -math.degrees(a) + 90, 0), 'koyu' if i % 3 else 'bakir', .12, ust=(.8, .8), seg=2)
-        m.kutu((.5, 1.42, .3), (c * 7.42, 0, s * 7.42), (0, -math.degrees(a) + 90, 0), 'isik2', .03)
-
-
-@model('boss4')
-def goz_plaka(m):  # gözün etrafında uçan taş levha
-    m.levha([(-1.2, -2.6), (1.0, -2.9), (1.5, .4), (.7, 3.0), (-.9, 2.7), (-1.6, .2)], .7, 'siyah', pah=.14, duzlem='xz')
-    m.levha([(-.6, -1.6), (.5, -1.8), (.8, .3), (.3, 1.9), (-.5, 1.7), (-.9, .1)], .82, 'koyu', pah=.05, duzlem='xz')
-    m.kutu((.12, .9, 2.6), (0, 0, 0), mat='isik', pah=.02)
 
 
 # ================================================================ ÇEVRE / HEDEF
@@ -542,6 +356,38 @@ def enkaz3(m):  # istasyon halkası parçası
     m.ayrinti((-.2, 1.2), (-5, 5), 1.05, 24, 5, (.2, .6), (.05, .16))
 
 
+# ---------------- patlamalardan saçılan yırtık metal parçaları (yarıçap ~1)
+def _yirtik(m, nokta, kalin, mat, egim, tohum):
+    rg = random.Random(tohum); bm = bmesh.new(); N = 6
+    al = lambda x, y: (x, y, egim * (x * x - .3) + .10 * math.sin(y * 3 + tohum))
+    us = [bm.verts.new((*al(x + rg.uniform(-.05, .05), y + rg.uniform(-.05, .05))[:2], al(x, y)[2] + kalin / 2)) for x, y in nokta]; alt = [bm.verts.new((v.co.x, v.co.y, v.co.z - kalin)) for v in us]
+    o, u = bm.verts.new((0, 0, al(0, 0)[2] + kalin / 2)), bm.verts.new((0, 0, al(0, 0)[2] - kalin / 2))
+    for i in range(len(us)):
+        j = (i + 1) % len(us); bm.faces.new((o, us[i], us[j])); bm.faces.new((u, alt[j], alt[i])); bm.faces.new((us[i], alt[i], alt[j], us[j]))
+    m.ekle(bm, mat, pah=0, yumusak=20)
+
+
+@model('cevre')
+def hurda1(m):
+    _yirtik(m, [(.95, .2), (.6, .75), (.1, .5), (-.35, .95), (-.9, .4), (-.7, -.2), (-.95, -.7), (-.1, -.6), (.3, -.95), (.75, -.5)], .09, 'koyu', .35, 1); m.kutu((.9, .12, .12), (-.1, .1, .1), (0, 8, 25), 'metal', .02)
+
+
+@model('cevre')
+def hurda2(m):
+    m.boru([(-.95, -.1, 0), (-.3, .1, .12), (.3, .0, -.05), (.9, .25, .2)], .13, 'metal', 6); m.kutu((.3, .5, .34), (-.2, .05, .05), (10, 20, 30), 'koyu', .04); m.boru([(-.2, 0, .1), (.1, -.5, .3), (.5, -.75, .1)], .05, 'bakir', 5)
+
+
+@model('cevre')
+def hurda3(m):
+    _yirtik(m, [(.8, -.2), (.9, .5), (.2, .8), (.0, .35), (-.6, .7), (-.95, -.1), (-.3, -.35), (-.4, -.85), (.4, -.6)], .13, 'gri', -.5, 5); m.kutu((.16, 1.0, .10), (.2, 0, .02), (0, -14, 10), 'koyu', .02)
+
+
+@model('cevre')
+def hurda4(m):
+    for i in range(5):
+        a = -.9 + i * .45; m.kutu((.46, .5, .16), (math.cos(a) * .8 - .4, math.sin(a) * .8, 0), (0, 0, math.degrees(a) + 90), 'koyu' if i % 2 else 'metal', .03)
+
+
 # ================================================================ ÇALIŞTIR
 def temizle():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -550,16 +396,16 @@ def temizle():
 def onizle(adlar, dosya):
     """modelleri yan yana dizip Cycles/EEVEE ile kontrol görüntüsü al"""
     sc = bpy.context.scene
-    N = len(adlar); sutun = min(4, N); satir = math.ceil(N / sutun)
-    for i, ad in enumerate(adlar):
+    N = len(adlar); sutun = 1 if N == 1 else min(3, N); satir = math.ceil(N / sutun)
+    for i, ad in enumerate(adlar):  # her model iki açıdan, kutusunun ortasına göre
         ob = bpy.data.objects[ad]
-        s = 3.3 / max(ob.dimensions)
-        for k, aci in enumerate((205, 20)):
+        s = 3.9 / max(ob.dimensions)
+        orta = sum((Vector(k) for k in ob.bound_box), Vector()) / 8
+        for k, aci in enumerate((212, 48)):
             kp = ob if k == 0 else ob.copy()
             if k: sc.collection.objects.link(kp)
-            kp.scale = (s, s, s)
-            kp.rotation_euler = (math.radians(24), 0, math.radians(aci))
-            kp.location = ((i % sutun) * 7.6 + k * 3.7, 0, -(i // sutun) * 3.7)
+            R = Matrix.Rotation(math.radians(20), 4, 'X') @ Matrix.Rotation(math.radians(aci), 4, 'Z')
+            kp.matrix_world = Matrix.Translation(Vector(((i % sutun) * 7.6 + k * 3.7, 0, -(i // sutun) * 3.7))) @ R @ Matrix.Scale(s, 4) @ Matrix.Translation(-orta)
     cam = bpy.data.cameras.new('k'); co = bpy.data.objects.new('k', cam); sc.collection.objects.link(co); sc.camera = co
     cam.type = 'ORTHO'; w = sutun * 7.6; h = satir * 3.7
     cam.ortho_scale = max(w, h * 1.0)

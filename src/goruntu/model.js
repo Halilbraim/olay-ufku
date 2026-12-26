@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LISTE, VERI } from '../modeller.gen.js';
 import { fbm, gurultu, tohumlu, clamp, smooth } from '../yardimci.js';
+import { kayaKir, gemiAyir } from './kirik.js';
 
 const _m = new THREE.Matrix4(), _s = new THREE.Vector3(1, 1, 1), _q = new THREE.Quaternion();
 export const BOS_FX = [0, 0, 1, 0]; // parlama, hasar, ışıma, sıcaklık
@@ -49,6 +50,17 @@ function kayaDokusu(n = 512) { // RG normal, B çatlak (Voronoi kenarı), A ton
   }
   return doku(d, n);
 }
+function pulDokusu(n = 512, K = 13) { // sürüngen derisi: üst üste binen, ucu sivri pullar. RG normal, B ton, A pürüz
+  const r = tohumlu(77), h = new Float32Array(n * n), kim = new Float32Array(n * n), ton = Array.from({ length: K * K }, () => r() * 2 - 1);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = (x / n) * K, v = (y / n) * K; let en = 0, t = 0;
+    for (let s = Math.floor(v) + 1; s >= Math.floor(v) - 1; s--) { const kay = ((s % 2) + 2) % 2 ? 0.5 : 0, c = Math.round(u - kay), dx = u - kay - c, dy = v - s, g = 0.60 * Math.sqrt(Math.max(0, 1 - Math.max(0, dy - 0.25) * 0.78)); if (dy < -0.15 || Math.abs(dx) > g) continue; en = 0.35 + dy * 0.42 + 0.30 * (1 - (dx / g) ** 2) - 0.10 * Math.max(0, 0.10 - Math.abs(dx)) / 0.10 * 0.0; t = ton[(((s + K) % K) * K + ((c + K) % K)) | 0]; break; }
+    h[y * n + x] = en; kim[y * n + x] = t;
+  }
+  const d = new Uint8Array(n * n * 4), g = (X, Y) => h[((Y + n) % n) * n + ((X + n) % n)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; d[i * 4] = clamp(128 - (g(x + 1, y) - g(x - 1, y)) * 420, 0, 255); d[i * 4 + 1] = clamp(128 - (g(x, y + 1) - g(x, y - 1)) * 420, 0, 255); d[i * 4 + 2] = clamp(100 + kim[i] * 26 + (h[i] - 0.45) * 150, 0, 255); d[i * 4 + 3] = clamp(118 - kim[i] * 30 + (h[i] < 0.3 ? 40 : 0), 0, 255); }
+  return doku(d, n);
+}
 function doku(d, n) { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }
 
 // --- kaya geometrisi: küre + gürültü + krater
@@ -77,7 +89,8 @@ export function kayaGeo(tohum, detay, sivri = 0) {
     const h = kesik(a.x, a.y, a.z), ao = clamp(0.45 + (h - 0.72) * 1.1, 0.28, 1); R.set([255, 255, 255, ao * 255], i * 4); M.set([5, 225, 0, 0], i * 4);
   }
   for (let i = 0; i < P.length; i++) P[i] /= en * 0.86;
-  const g = new THREE.BufferGeometry();
+  const g = new THREE.BufferGeometry(), ol = 1 / (en * 0.86); // yüzeyin w yönündeki uzaklığı (kırma için): d ∝ w/ez
+  g.userData.boy = (x, y, z) => { let a = x / ez[0], b = y / ez[1], c = z / ez[2]; const L = Math.hypot(a, b, c); a /= L; b /= L; c /= L; return kesik(a, b, c) * Math.hypot(a * ez[0], b * ez[1], c * ez[2]) * ol; };
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aRenk', new THREE.BufferAttribute(R, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(M, 4, true));
   return g;
 }
@@ -91,8 +104,8 @@ function kristalGeo() { // altıgen iki uçlu kristal
 
 export class Cizim {
   constructor(sahne) {
-    this.sahne = sahne; this.kume = new Map(); this.geo = new Map();
-    this.panel = panelDokusu(); this.kayaT = kayaDokusu();
+    this.sahne = sahne; this.kume = new Map(); this.geo = new Map(); this.parcalar = new Map(); this.malz = new Map(); this.bukum = { f: 0, p: new THREE.Vector3(), R: 1 };
+    this.panel = panelDokusu(); this.kayaT = kayaDokusu(); this.pul = pulDokusu();
     this.ort = { uKenar: { value: new THREE.Vector3(0.3, 0.4, 0.6) }, uSisR: { value: new THREE.Vector3(0.02, 0.02, 0.04) }, uKA: { value: new THREE.Vector3(0.3, 0.25, 0.2) }, uKB: { value: new THREE.Vector3(0.1, 0.1, 0.1) }, uBuz: { value: 0 }, uZ: { value: 0 }, uPanel: { value: this.panel }, uKaya: { value: this.kayaT } };
   }
 
@@ -113,13 +126,17 @@ export class Cizim {
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nf, 3)); g.setAttribute('aRenk', new THREE.BufferAttribute(rk, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(mt, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1));
       this.geo.set(ad, g);
     }
-    const K = { sinek: 60, mizrak: 24, diken: 40, kale: 12, nisanci: 14, tasiyici: 3, taret: 26, fuze: 48, dron: 8, namlu: 8, konteyner: 12, kapi_dugum: 16, gecit: 10, lev_segman: 40, goz_plaka: 20, goz_halka: 6, enkaz1: 10, enkaz2: 14, enkaz3: 10, ogutucu_kol: 6 };
-    const D = { amiral: 0.07, ogutucu: 0.12, goz_kure: 0.16, goz_halka: 0.16, tasiyici: 0.16, enkaz1: 0.13, enkaz2: 0.13, enkaz3: 0.13, lev_segman: 0.2, lev_bas: 0.2 };
-    for (const [ad] of LISTE) this.ekle(ad, this.geo.get(ad), K[ad] || 3, D[ad] || 0.3, false);
-    for (let i = 0; i < 5; i++) { this.ekle('kaya' + i, kayaGeo(i + 1, 11), 70, 0.42, true); this.ekle('uzakkaya' + i, kayaGeo(i + 1, 5), 90, 0.42, true); }
+    const K = { hurda1: 130, hurda2: 130, hurda3: 130, hurda4: 130, kale_plaka: 48, ogutucu_cene: 4, ogutucu_ust: 8, ogutucu_alt: 8, sinek: 60, mizrak: 24, diken: 40, kale: 12, nisanci: 14, tasiyici: 3, taret: 26, fuze: 48, dron: 8, namlu: 8, konteyner: 12, kapi_dugum: 16, gecit: 10, lev_segman: 30, lev_kemik: 30, lev_diken: 60, lev_pul: 90, lev_yele: 14, lev_yuzgecL: 5, lev_yuzgecR: 5, goz_plaka: 20, goz_halka: 6, enkaz1: 10, enkaz2: 14, enkaz3: 10 };
+    const D = { amiral: 0.07, ogutucu: 0.12, goz_kure: 0.16, goz_halka: 0.16, tasiyici: 0.16, enkaz1: 0.13, enkaz2: 0.13, enkaz3: 0.13 };
+    for (const [ad] of LISTE) this.ekle(ad, this.geo.get(ad), K[ad] || 3, /^lev_/.test(ad) ? 0.21 : D[ad] || 0.3, /^lev_/.test(ad) ? 'deri' : false);
+    const P = { sinek: 4, mizrak: 5, kale: 7, nisanci: 5, tasiyici: 9, taret: 4, konteyner: 5, kapi_dugum: 5, diken: 5, enkaz1: 8, enkaz2: 5, enkaz3: 8, ogutucu_ust: 4, ogutucu_alt: 5, ogutucu: 14, goz_halka: 6, goz_kure: 9, gemi1: 8, gemi2: 7, gemi3: 8, amiral: 16, goz_plaka: 3 };
+    for (const [ad, k] of Object.entries(P)) if (this.geo.has(ad)) this.parcaEkle(ad, gemiAyir(this.geo.get(ad), k), { sinek: 26, mizrak: 12, diken: 14, goz_plaka: 10 }[ad] || 6, D[ad] || 0.3, false);
+    for (let i = 0; i < 5; i++) { const kg = kayaGeo(i + 1, 11); this.ekle('kaya' + i, kg, 70, 0.42, true); this.parcaEkle('kaya' + i, kayaKir(kg, kg.userData.boy, 8, i + 1), 22, 0.42, true); await 0; this.ekle('uzakkaya' + i, kayaGeo(i + 1, 5), 90, 0.42, true); }
     this.ekle('parca', kayaGeo(9, 2, 0.3), 420, 0.6, true);
     this.ekle('kristal', kristalGeo(), 520, 0.3, false);
   }
+
+  parcaEkle(ad, L, kap, det, tur) { this.parcalar.set(ad, L.map((k, i) => { const a = ad + '#' + i; this.ekle(a, k.g, kap, det, tur); this.kume.get(a).m.castShadow = false; return { ad: a, c: k.c, r: k.r }; })); }
 
   ekle(ad, geo, kap, det, kaya) {
     const g = geo.clone(), fx = new THREE.InstancedBufferAttribute(new Float32Array(kap * 4), 4).setUsage(THREE.DynamicDrawUsage), tn = new THREE.InstancedBufferAttribute(new Float32Array(kap * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -129,10 +146,11 @@ export class Cizim {
     this.sahne.add(m); this.kume.set(ad, { m, fx: fx.array, tn: tn.array, mt: m.instanceMatrix.array, afx: fx, atn: tn, kap, n: 0 });
   }
 
-  malzeme(det, kaya) {
-    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1 });
+  malzeme(det, tur) { // aynı ayrıntı ölçeğini kullanan bütün modeller tek malzemeyi paylaşır
+    const an = det + '|' + tur, kaya = tur === true; if (this.malz.has(an)) return this.malz.get(an);
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1 }); this.malz.set(an, m);
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, this.ort, { uDet: { value: det } });
+      Object.assign(s.uniforms, this.ort, { uDet: { value: det } }, tur === 'deri' ? { uPanel: { value: this.pul } } : {});
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         attribute vec4 aRenk,aMat,iFx; attribute vec3 iTon; varying vec4 vR,vM,vFx; varying vec3 vTon,vOP,vON,vWP;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -150,11 +168,11 @@ export class Cizim {
         gDet=dx*bl.x+dy*bl.y+dz*bl.z;
         vec2 px=dx.xy*2.-1.,py=dy.xy*2.-1.,pz=dz.xy*2.-1.;
         gPert=vec3(0.,px.y,px.x)*bl.x+vec3(py.x,0.,py.y)*bl.y+vec3(pz.x,pz.y,0.)*bl.z;
-        float ao=vR.a;
+        float ao=clamp(vR.a,0.,1.);
         #ifdef KAYA
           vec3 tb=mix(uKB,uKA,smoothstep(.25,.75,gDet.a+(ao-.6)*.5))*vTon; tb*=.45+.75*ao; tb*=1.-gDet.b*.5;
         #else
-          vec3 tb=pow(vR.rgb,vec3(2.2)); if(vM.a>.5&&vM.z<.05) tb*=vTon; tb*=.72+gDet.b*.56; float kurum=smoothstep(.35,.9,gDet.b+vFx.y*.9-.25)*vFx.y; tb*=1.-kurum*.8;
+          vec3 tb=pow(max(vR.rgb,vec3(0.)),vec3(2.2)); if(vM.a>.5&&vM.z<.05) tb*=vTon; tb*=.72+gDet.b*.56; float kurum=smoothstep(.35,.9,gDet.b+vFx.y*.9-.25)*vFx.y; tb*=1.-kurum*.8;
         #endif
         diffuseColor.rgb*=tb;`)
         .replace('#include <roughnessmap_fragment>', `
@@ -163,7 +181,7 @@ export class Cizim {
         #else
           float roughnessFactor=clamp(vM.y+(gDet.a-.5)*.45*step(.12,vM.y),.05,1.);
         #endif`)
-        .replace('#include <metalnessmap_fragment>', `float metalnessFactor=vM.x;`)
+        .replace('#include <metalnessmap_fragment>', `float metalnessFactor=clamp(vM.x,0.,1.);`)
         .replace('#include <normal_fragment_maps>', `
         #ifdef KAYA
           vec3 pn=normalize(vON+gPert*.62);
@@ -178,7 +196,7 @@ export class Cizim {
           isi+=mix(vec3(2.6,.5,.06),vec3(6.,2.6,.7),cat)*cat*sic*1.5+vec3(.9,.12,.01)*sic*sic*.12;
           float fr0=pow(1.-max(0.,dot(normalize(vViewPosition),normal)),2.5); isi+=uBuz*uKA*(fr0*.5+.05+cat*.14)*min(vTon.g*vTon.g,1.);
         #else
-          isi+=vTon*vM.z*vFx.z*4.5*(vM.z>.9?1.:1.35);
+          isi+=vTon*max(vM.z,0.)*vFx.z*4.5*(vM.z>.9?1.:1.35);
           isi+=vec3(3.,.7,.1)*smoothstep(.55,.95,gDet.a+vFx.y*.55-.3)*vFx.y*vFx.y*.8*step(vM.z,.1);
         #endif
         totalEmissiveRadiance+=isi;`)
@@ -205,8 +223,10 @@ export class Cizim {
   ciz(ad, p, q, s = 1, fx = BOS_FX, ton = null) {
     const k = this.kume.get(ad); if (!k || k.n >= k.kap) return;
     if (typeof s === 'number') _s.set(s, s, s); else _s.copy(s);
-    const i = k.n++; _m.compose(p, q || _q.identity(), _s).toArray(k.mt, i * 16); this._ek(k, i, fx, ton);
+    const i = k.n++; _m.compose(p, q || _q.identity(), _s); if (this.bukum.f > 0) this._gelgit(p); _m.toArray(k.mt, i * 16); this._ek(k, i, fx, ton);
   }
+  // gelgit: karadeliğe bakan doğrultuda uzama, dik doğrultularda incelme (e·c² = 1, hacim korunur).  sütun' = c·s + (e-c)·d·(d·s)
+  _gelgit(p) { const b = this.bukum, x = b.p.x - p.x, y = b.p.y - p.y, z = b.p.z - p.z, u = Math.hypot(x, y, z); if (u > b.R || u < 0.05) return; const w = 1 - u / b.R, e = 1 + b.f * 3.4 * w * w * w, c = 1 / Math.sqrt(e), a = _m.elements, X = x / u, Y = y / u, Z = z / u; for (let i = 0; i < 12; i += 4) { const k = (e - c) * (X * a[i] + Y * a[i + 1] + Z * a[i + 2]); a[i] = c * a[i] + k * X; a[i + 1] = c * a[i + 1] + k * Y; a[i + 2] = c * a[i + 2] + k * Z; } }
   cizM(ad, mat, fx = BOS_FX, ton = null) { const k = this.kume.get(ad); if (!k || k.n >= k.kap) return; const i = k.n++; mat.toArray(k.mt, i * 16); this._ek(k, i, fx, ton); }
   _ek(k, i, fx, ton) {
     k.fx[i * 4] = fx[0]; k.fx[i * 4 + 1] = fx[1]; k.fx[i * 4 + 2] = fx[2]; k.fx[i * 4 + 3] = fx[3];

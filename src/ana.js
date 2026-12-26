@@ -7,6 +7,7 @@ import { Efekt } from './goruntu/efekt.js';
 import { Cizim } from './goruntu/model.js';
 import { Oyuncu } from './oyuncu.js';
 import { Silah } from './silah.js';
+import { Fizik } from './fizik.js';
 import { Donanim, HANGAR, GEMILER, fiyat } from './yukseltme.js';
 import { Yonetmen, BOLUMLER } from './sahne.js';
 import { hedefleriGuncelle, hedefleriCiz } from './dusman.js';
@@ -29,7 +30,7 @@ const isik = new THREE.DirectionalLight(0xffffff, 3), dolgu = new THREE.Directio
 
 const hat = (G.hat = new Hat(r)), gok = (G.gok = new Gok(r)); sahne.add(gok.arka);
 const efekt = (G.efekt = new Efekt(sahne, gok.gur)), cizim = (G.cizim = new Cizim(sahne));
-G.ses = new Ses(); G.ist = {}; G.don = new Donanim(); G.oyuncu = new Oyuncu(sahne); G.silah = new Silah(); G.yonetmen = new Yonetmen(); G.girdi = new Girdi(tuval); G.fare = G.girdi.fare; G.ui = new Arayuz(); G.odakGez = y => G.ui.odakGez(y);
+G.ses = new Ses(); G.ist = {}; G.don = new Donanim(); G.oyuncu = new Oyuncu(sahne); G.fizik = new Fizik(); G.silah = new Silah(); G.yonetmen = new Yonetmen(); G.girdi = new Girdi(tuval); G.fare = G.girdi.fare; G.ui = new Arayuz(); G.odakGez = y => G.ui.odakGez(y);
 
 const _a = v3(), _b = v3(), _c = v3(), _q = new THREE.Quaternion(), isin = new THREE.Ray();
 G.ekrana = (p, o) => o.copy(p).project(kam); G.ekranBoyu = h => h.r / (Math.max(4, h.p.distanceTo(kam.position)) * Math.tan((kam.fov * Math.PI) / 360));
@@ -66,7 +67,7 @@ const isikYon = v3(-0.6, 0.6, 0.5);
 
 // ------------------------------------------------------------------ koşu akışı
 function istSifir() { G.ist = { hasar: 0, verilen: 0, atis: 0, isabet: 0, siyir: 0, sure: 0, atil: 0 }; }
-function temizle() { G.hedefler.length = 0; G.silah.sifirla(); G.boss = null; G.zamanBoss = 1; efekt.temizle(); hat.u.uMercek.value.w = 0; soklar.length = 0; }
+function temizle() { G.hedefler.length = 0; G.silah.sifirla(); G.fizik.sifirla(); cizim.bukum.f = 0; G.boss = null; G.zamanBoss = 1; efekt.temizle(); hat.u.uMercek.value.w = 0; soklar.length = 0; }
 G.basla = (sektor = 0) => {
   G.skor = G.kombo = G.komboSure = G.enKombo = G.hurda = G.oldurme = G.dongu = G.kazanilan = 0; G.yeniRekor = false; G.ui.skG = 0; istSifir(); G.don.sifirla(); G.don.zar = 1 + (G.kayit.hangar.zar || 0) + (G.kayit.gemi === 'gemi1' ? 1 : 0); temizle(); G.oyuncu.sifirla(); G.kayit.kosu++; G.kaydet(); G.ui.kapat(); G.ui.kip('oyun'); sektorBasla(sektor); if (G.kayit.hangar.hazir) { G.don.bekleyen += G.kayit.hangar.hazir; G.don.seviye += G.kayit.hangar.hazir; setTimeout(() => G.kip === 'oyun' && G.seviyeAtla(), 2200); }
 };
@@ -88,7 +89,7 @@ function bitisGuncelle(d) { // ufka düşüş: kara deliğin uzaklığı 22 r_s'
 function kazancYaz() { const s = Math.round(G.hurda + G.skor / 900); const y = s - (G.yazilan || 0); G.kazanilan = s; G.kayit.hurda += y; G.yazilan = s; if (G.skor > G.kayit.enSkor) { G.yeniRekor = G.kayit.enSkor > 0; G.kayit.enSkor = Math.round(G.skor); } G.kaydet(); }
 function sonucGoster(kaz) { kazancYaz(); G.ui.sonuc(kaz, { uc: () => { G.yazilan = 0; G.basla(+(q.get('sektor') || 0)); }, hangar: hangarAc, menu: menuAc, dongu: () => { G.dongu++; temizle(); G.oyuncu.hp = G.don.S.hp; G.ui.kapat(); G.ui.kip('oyun'); sektorBasla(0); G.ui.duyuru('YENİ DÖNGÜ ' + (G.dongu + 1), 'Her şey seni hatırlıyor', 'uyari'); } }); }
 let olumT = 0;
-G.olum = () => { const o = G.oyuncu; efekt.patlama(o.p, 5, [3, 4, 6]); efekt.patlama(o.p, 3, [7, 2.4, 0.6]); hat.sok(o.p, 1.6); G.silah.kirinti(o.p, 36, 2.6, null, [1.4, 1.3, 1.2]); G.ses.cal('patlaDev'); G.ses.cal('olum'); G.sarsinti = 1.5; G.yavas = 2.2; G.beyaz = 0.7; olumT = 2.6; G.ses.yogH = 0.1; for (const z of o.izler) efekt.izBirak(z); o.izler = []; };
+G.olum = () => { const o = G.oyuncu; efekt.patlama(o.p, 5, [3, 4, 6]); efekt.patlama(o.p, 3, [7, 2.4, 0.6]); hat.sok(o.p, 1.6); G.fizik.dagit(o.tur, o.p, o.q, 1, { v: _a.set(o.v.x * 0.6, o.v.y * 0.6, 0), guc: 11, ton: o.ton, sic: 0.9, isi: 1, omur: 1.5 }); G.silah.kirinti(o.p, 22, 2.2, null, null, 'metal'); G.ses.cal('patlaDev'); G.ses.cal('olum'); G.sarsinti = 1.5; G.yavas = 2.2; G.beyaz = 0.7; olumT = 2.6; G.ses.yogH = 0.1; for (const z of o.izler) efekt.izBirak(z); o.izler = []; };
 
 // ------------------------------------------------------------------ seviye atlama
 // Kural: bekleyen seviye sayısı kadar kart ekranı açılır, ne eksik ne fazla. `dondur` yalnız ekran açılmadan önceki kısa ağır çekimdir.
@@ -131,10 +132,10 @@ export function adim(d) {
   if (canli && !o.olu) { o.guncelle(dO, gir); if (gir.bomba) G.silah.tekillikAt(); } else if (G.kip === 'baslik' || G.kip === 'hangar') { o.p.set(0, 0, 0); G.nisan.set(Math.sin(G.rt * 0.4) * 12, Math.sin(G.rt * 0.53) * 7, -120); o.v.set(Math.sin(G.rt * 0.37) * 5, 0, 0); o.guncelle(dO, { x: 0, y: 0 }); o.p.set(0, Math.sin(G.rt * 0.8) * 0.16, 0); } else if (G.kip === 'gecis' || G.kip === 'son') { const z = o.p.z; G.nisan.set(o.p.x, o.p.y, -120); o.guncelle(dO, { x: G.kip === 'gecis' ? -o.p.x * 0.1 : 0, y: G.kip === 'gecis' ? -o.p.y * 0.1 : 0 }); o.p.z = z; }
   if (G.kip === 'gecis') gecisGuncelle(d); else if (G.kip === 'son') bitisGuncelle(d); kameraGuncelle(d);
   if (canli) nisanAl(); if (canli && !o.olu) { G.silah.at(dO, gir.ates); G.silah.kilitGuncelle(dO, gir.fuze); }
-  if (canli && !(o.olu && olumT <= 0)) G.yonetmen.guncelle(dt); if (G.hedefler.length) hedefleriGuncelle(dt); if (G.kip !== 'oldu' || G.hedefler.length || G.silah.esya.length) G.silah.guncelle(dt, dO);
+  if (canli && !(o.olu && olumT <= 0)) G.yonetmen.guncelle(dt); if (G.hedefler.length) hedefleriGuncelle(dt); G.fizik.adim(dt); if (G.kip !== 'oldu' || G.hedefler.length || G.silah.esya.length) G.silah.guncelle(dt, dO);
   if (canli) { G.komboSure -= dt; if (G.komboSure <= 0 && G.kombo) { G.kombo = 0; G.komboSure = 0; } if (G.kip === 'oyun' && G.don.bekleyen > 0 && !(G.ui.dondur > 0) && !o.olu && !G.test?.kartSec) G.ui.dondur = 0.05; }
   if (o.olu && canli) { olumT -= d; if (olumT <= 0) { hat.u.uGri.value = 0; sonucGoster(false); } }
-  hedefleriCiz(); G.boss?.ciz(); if (G.kip !== 'oldu' || !o.olu) o.ciz(dt); cevreCiz(dt); cizim.bitir(); efekt.guncelle(dt, kam);
+  hedefleriCiz(); G.boss?.ciz(); G.fizik.ciz(); if (G.kip !== 'oldu' || !o.olu) o.ciz(dt); cevreCiz(dt); cizim.bitir(); efekt.guncelle(dt, kam);
 }
 function resim(d) {
   const o = G.oyuncu, u = hat.u; for (let i = 0; i < 6; i++) { const s = soklar[i], w = hat.soklar[i]; if (!s) { w.w = 0; continue; } s.t += d * Math.max(0.3, G.zaman); G.ekrana(s.p, _a); const f = 1 - s.t / 0.75, R = 55 / Math.max(10, s.p.distanceTo(kam.position)); if (f <= 0 || _a.z > 1) { w.w = 0; if (f <= 0) { soklar.splice(i, 1); i--; } continue; } w.set(_a.x * 0.5 + 0.5, _a.y * 0.5 + 0.5, (s.t / 0.75) * (0.25 + R * 0.35) * Math.min(1.6, 0.5 + s.g), 0.05 * s.g * f * f); }
