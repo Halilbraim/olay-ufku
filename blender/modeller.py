@@ -449,4 +449,7 @@ if __name__ == '__main__':
     if onz:
         onizle(adlar, os.path.join(CIKTI, f'onizleme_{etiket}.png'))
     else:
+        for s in (s for e in bpy.data.screens for a in e.areas for s in a.spaces if s.type == 'FILE_BROWSER' and s.params):
+            # Blender buraya kullanıcının Belgeler yolunu yazıyor; dosyaya geçmesin (önce doldurulur, yoksa eski yolun kuyruğu kalır)
+            s.params.directory = b'/' * 500; s.params.directory = b'//'
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(KOK, 'blender', f'{etiket}.blend'))
