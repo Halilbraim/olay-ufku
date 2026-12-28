@@ -1,0 +1,59 @@
+// Gerileme testi: baştan sona oynatınca bulunan küçük hataların her biri için bir denetim. Üç Chrome yan yana çalışır.   node test/hatalar.mjs
+import { ac } from './tarayici.mjs';
+let kotu = 0; const bekle = ms => new Promise(r => setTimeout(r, ms));
+const bak = (ad, d, ek = '') => { console.log((d ? 'GEÇTİ ' : 'KALDI ') + ad + (ek !== '' ? '  (' + ek + ')' : '')); if (!d) kotu++; };
+const is = async (ad, en, boy, f) => { const { b, p, hata } = await ac({ en, boy }), G = (f, a) => p.evaluate(f, a), kadar = async (f, ms = 8000) => { try { await p.waitForFunction(f, { timeout: ms }); return true; } catch { return false; } }; try { await f({ p, G, kadar }); } catch (e) { bak(ad + ': beklenmeyen hata', false, String(e.stack).slice(0, 600)); } const h = await G(() => OYUN.hata.slice(0, 2)); bak(ad + ': tarayıcı hatası yok', !hata.length && !h.length, [...hata, ...h].slice(0, 2).join(' | ').slice(0, 400)); await b.close(); };
+
+await Promise.all([
+  // ---------------------------------------------------------------- gerçek zamanlı akış: fare, menü, kart
+  is('akış', 1280, 420, async ({ p, G, kadar }) => {
+    await p.setViewport({ width: 700, height: 300 }); await p.click('[data-is=ayar]'); await G(() => { document.querySelector('#ekran').scrollTop = 9999; }); const y0 = await G(() => document.querySelector('#ekran').scrollTop); await p.click('[data-v="sarsinti:false"]'); const a = await G(() => [document.querySelector('#ekran').scrollTop, document.activeElement.dataset.v, OYUN.ayar.sarsinti]); bak('ayar seçince sayfa başa sıçramaz', y0 > 20 && a[0] === y0 && a[1] === 'sarsinti:false' && a[2] === false, `${y0} -> ${a[0]}, odak ${a[1]}`); await p.click('[data-is=geri]'); await p.setViewport({ width: 1280, height: 420 });
+    await G(() => { OYUN.kayit.hurda = 9999; }); await p.click('[data-is=hangar]'); await G(() => { document.querySelector('#ekran').scrollTop = 120; }); const h0 = await G(() => document.querySelector('#ekran').scrollTop); await G(() => document.querySelector('[data-v=kazanc]').focus({ preventScroll: true })); await p.keyboard.press('Enter'); await bekle(80); const h = await G(() => [document.querySelector('#ekran').scrollTop, document.activeElement.dataset.v, OYUN.kayit.hangar.kazanc]); bak('hangarda alınca sayfa ve odak yerinde', h[0] === h0 && h[1] === 'kazanc' && h[2] === 1, `${h0} -> ${h[0]}, odak ${h[1]}`);
+    await G(() => { OYUN.kayit.hangar.hazir = 1; }); await p.click('[data-is=uc]'); await kadar("OYUN.kip==='oyun'"); await bekle(1100); const k1 = await G(() => OYUN.kip); const k2 = await kadar("OYUN.kip==='seviye'", 4000); bak('hangar kartı uçuş başlayınca biraz bekler', k1 === 'oyun' && k2, `1,1 sn: ${k1}, sonra kart: ${k2}`);
+    await bekle(500); await G(() => { OYUN.oyuncu.dokunulmaz = 999; OYUN.don.bekleyen = 3; OYUN.don.seviye += 2; }); const n0 = await G(() => Object.values(OYUN.don.kart).reduce((a, b) => a + b, 0)); const r = await G(() => { const r = document.querySelector('.kart').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await p.mouse.click(r[0], r[1], { count: 2, delay: 20 }); await bekle(200); const n1 = await G(() => [Object.values(OYUN.don.kart).reduce((a, b) => a + b, 0), OYUN.don.bekleyen]); bak('çift tık tek kart seçer', n1[0] === n0 + 1 && n1[1] === 2, `kart ${n0} -> ${n1[0]}, bekleyen ${n1[1]}`);
+    for (let i = 0; i < 2; i++) { await bekle(450); await p.keyboard.press('Digit1'); } await kadar("OYUN.kip==='oyun'");
+    await G(() => { OYUN.kayit.gorulen = {}; OYUN.ui.ipucu('atil'); OYUN.ui.telsiz('KONVOY', 'Burada kimse var mı? Sürü peşimizde, bizi koru!'); OYUN.ui.duyuru('DENEME', 'alt yazı'); }); await bekle(300); const gor = () => G(() => ['duyuru', 'ipucu', 'telsiz'].map(i => { const e = document.getElementById(i); return getComputedStyle(e).visibility === 'visible' && (i === 'duyuru' ? !!e.children.length : e.classList.contains('ac')) ? 1 : 0; }).join('')); const s1 = await gor(); await p.keyboard.press('Escape'); await bekle(900); const s2 = await gor(), ses = await G(() => OYUN.ses.motG.gain.value); await bekle(3200); await p.keyboard.press('Escape'); await bekle(60); const s3 = await gor(); bak('yazılar menünün üstünde kalmaz, dönünce sürer', s1 === '111' && s2 === '000' && s3 === '111', [s1, s2, s3].join(' ')); bak('duraklatınca motor susar', ses < 0.01, ses.toFixed(3));
+    await G(() => document.dispatchEvent(new Event('fullscreenchange'))); bak('tam ekrandan Esc ile çıkınca duraklar', await kadar("OYUN.kip==='duraklat'", 1000)); await p.click('[data-is=cik]'); bak('kendi isteğiyle biten koşu "kaybedildi" demez', await G(() => document.querySelector('#ekran h2').textContent) === 'Koşu bitti'); await p.click('[data-is=menu]'); bak('menüde eski yazı yok', (await gor()) === '000' && await G(() => !document.querySelector('#duyuru').children.length));
+  }),
+
+  // ---------------------------------------------------------------- otomatik kalite: ekran ve ekran kartı taklidi, çizim yok
+  is('kalite', 800, 450, async ({ G }) => {
+    const r = await G(() => {
+      const G = OYUN; G.test = { elle: 1 }; const kur = () => { for (const k of ['yuksek', 'oto']) { G.ayar.kalite = k; G.kaliteUygula(); } };
+      // T: tazeleme aralığı, g: tam çözünürlükte ekran kartı süresi. Dikey eşlemede aralık T'nin katıdır
+      const oyna = (sn, T, g) => { let t = 0, kotu = 0, top = 0, en = 1; while (t < sn * 1000) { const o = G.kaliteOku().olcek, k = Math.max(1, Math.ceil((g * (0.2 + 0.8 * o * o)) / T - 0.02)), ms = k * T + (Math.random() - 0.5) * 0.3; G.kaliteIzle(ms); t += ms; top++; if (k > 1) kotu++; en = Math.min(en, o); } return { ...G.kaliteOku(), kacan: +(kotu / top).toFixed(2), en: +en.toFixed(2) }; };
+      const s = {}; kur(); s.a60 = oyna(60, 16.667, 6); kur(); s.a144 = oyna(60, 6.944, 5); kur(); s.zayif = oyna(180, 16.667, 26); kur(); oyna(40, 16.667, 30); s.rahatla = oyna(120, 16.667, 6); kur(); oyna(20, 6.944, 5); s.pil = oyna(60, 16.667, 5); kur(); oyna(20, 6.944, 5); s.pilZayif = oyna(180, 16.667, 26); kur(); s.zayif144 = oyna(120, 6.944, 24); return s;
+    });
+    bak('60 Hz ekranda görüntü düşmez', r.a60.en === 1 && r.a60.ornek === 4 && r.a60.golge, JSON.stringify(r.a60)); bak('144 Hz ekranda görüntü düşmez', r.a144.en === 1, JSON.stringify(r.a144)); bak('zayıf bilgisayarda çözünürlük düşer, kareler toparlanır', r.zayif.olcek < 0.9 && r.zayif.kacan < 0.15, JSON.stringify(r.zayif)); bak('yük kalkınca görüntü tam geri gelir', r.rahatla.olcek === 1 && r.rahatla.ornek === 4 && r.rahatla.golge, JSON.stringify(r.rahatla)); bak('ekran 144 Hz iken 60 Hz olursa anlar', r.pil.olcek === 1 && r.pil.T > 16, JSON.stringify(r.pil)); bak('aynı geçiş zayıf bilgisayarda çözünürlüğü dibe çakmaz', r.pilZayif.olcek > 0.55 && r.pilZayif.kacan < 0.2, JSON.stringify(r.pilZayif)); bak('144 Hz ekranda zayıf kart çözünürlüğü dibe çakmaz', r.zayif144.olcek < 0.8 && r.zayif144.olcek > 0.5, JSON.stringify(r.zayif144));
+  }),
+
+  // ---------------------------------------------------------------- oyun içi: elle ilerletilen saat
+  is('oyun', 1280, 720, async ({ G }) => {
+    const r = await G(async () => {
+      const G = OYUN, D = await import('/src/dusman.js'), O = await import('/src/olay.js'), B = await import('/src/boss.js'), R = await import('/src/rota.js'); G.test = { elle: 1, sessiz: true, olumsuz: 1, kartSec: l => l[0] }; const s = {}, ileri = (sn, f) => { for (let i = 0; i < sn * 60; i++) { G.adim(1 / 60); if (i % 2 === 0) G.ui.guncelle(1 / 30); if (f?.(i / 60)) return i / 60; } return -1; };
+      const bos = i => { G.basla(i); G.yonetmen.guncelle = () => {}; ileri(0.2); G.hedefler.length = 0; };
+      // 1. taretli enkaz: vurulsa da ekranda kalır. bagli=0 eski davranışı verir (testin kendisi de sınanır)
+      const enk = bagli => { bos(1); const h = D.enkaz({ taret: 1, x: 4, y: 1, ad: 'enkaz1' }), t = G.hedefler.find(h => h.ad === 'taret'); h.hp = t.hp = 1e9; if (!bagli) { t.bagli = null; t.sabit = false; } let en = 0; ileri(6, () => { h.firlat = G.t; if (!h.sil && G.hedefler.includes(h)) en = Math.max(en, Math.abs(h.p.y - 1)); }); return +en.toFixed(1); }; s.enkaz = enk(true); s.enkazEski = enk(false);
+      // 2. kanat izi sektör geçişinden sonra da geminindir
+      bos(0); ileri(0.5); G.sektorBitti(); ileri(6); const iz = G.oyuncu.izler; s.iz = iz.length === 2 && iz.every(z => z?.dolu && z.canli && z.n > 1 && z.w < 0.05); s.sektor = G.sektor;
+      // 3. sinek yolunun sonunda tek karede silinmez: silinirken ya küçülmüştür ya kameranın arkasındadır; dalga onu beklemez
+      s.sinek = {}; for (const tip of ['kavis', 'makas', 'dalga', 'kanca', 'dalis', 'sarmal', 'sekiz', 'perde']) { bos(0); const L = D.suru(4, tip, { at: 9, sure: 4 }); for (const h of L) h.hp = 1e9; let pat = 0, bek = 0; const son = new Map(); ileri(8, t => { for (const h of L) { const var_ = G.hedefler.includes(h); if (var_) son.set(h, [1 - h.dogum * h.dogum, h.p.z]); else if (!h.say) { h.say = 1; const [b, z] = son.get(h); if (b > 0.12 && z < 12) pat++; } } if (!bek && R.say() === 0) bek = +t.toFixed(1); }); s.sinek[tip] = [pat, bek]; }
+      // 4. kuyruklu yıldızın kuyruğu solarak gider
+      bos(1); const g = O.olay({ kaya: 1 }, 1, { olay: ['', 'kuyruklu'] }); g.next(); g.next(); const kk = G.hedefler.find(h => h.tur === 'kontrol' && h.r === 30); let u = 0; ileri(14, () => { if (G.hedefler.includes(kk)) u = kk.u; }); s.kuyruk = +(u || 0).toFixed(3);
+      // 5. üst üste gelen yazılar ayrı satırlarda
+      bos(0); const x = G.ui.x, asil = x.fillText.bind(x), Y = []; for (const y of ['ÇİZİK YOK +1500', 'FIRTINA GEÇİLDİ +2200', '+325']) G.ui.yaziPatla(G.oyuncu.p, y, 'iyi'); x.fillText = (t, a, b) => { if (/ÇİZİK|FIRTINA|^\+325/.test(t)) Y.push(Math.round(b)); asil(t, a, b); }; G.ui.guncelle(1 / 60); delete x.fillText; s.yazi = Y;
+      // 6. KARA SANCAK: ana top düşünce çubukta can kalmamış olmalı
+      bos(2); const b = B.bossBaslat(2); for (const j of b.jen) { j.hp = 0; j.olu = true; } b.top.hp = 1; s.sancak = +(b.hp / b.mhp).toFixed(4); s.taret = b.tar.filter(t => !t.olu).length; G.boss = null; G.hedefler.length = 0;
+      // 7. ışın evriminden sonra delici ve namlu kartı gelmez
+      G.don.kart = { kuasar: 1, tetik: 3, delici: 2 }; G.don.S = G.don.hesapla(); s.kart = 0; for (let i = 0; i < 400; i++) if (G.don.cek(3).some(k => k === 'delici' || k === 'namlu')) s.kart++; G.don.kart = {}; G.don.S = G.don.hesapla();
+      // 8. imleç: geçişte ve bitişte gizli
+      const im = (k, id) => { G.ui.kip(k); return getComputedStyle(document.getElementById(id)).cursor; }; s.imlec = [im('gecis', 'tuval'), im('son', 'ekran'), im('baslik', 'ekran')];
+      // 9. duraklatınca ağır çekim harcanmaz
+      bos(0); G.yavas = 1; G.ui.kip('duraklat'); ileri(1); s.yavas = G.yavas; G.ui.kip('oyun'); return s;
+    });
+    bak('taretli enkaz ekrandan kaçmaz', r.enkaz < 4, `şimdi ${r.enkaz}, bağ olmasa ${r.enkazEski} birim`); bak('enkaz denetimi eski hatayı yakalıyor', r.enkazEski > 8, r.enkazEski); bak('kanat izi yeni sektörde de geminin', r.iz && r.sektor === 1, 'sektör ' + r.sektor);
+    bak('sinekler ekranda pat diye silinmez', Object.values(r.sinek).every(s => s[0] === 0 && s[1] > 0), JSON.stringify(r.sinek)); bak('kuyruklu yıldız kuyruğu solar', r.kuyruk > 1.14, r.kuyruk); bak('uçan yazılar üst üste binmez', r.yazi.length === 3 && [...r.yazi].sort((a, b) => a - b).every((y, i, L) => !i || y - L[i - 1] >= 20), r.yazi.join(', '));
+    bak('KARA SANCAK çubuğu sıfırda biter', r.sancak < 0.001 && r.taret > 0, `çubuk ${r.sancak}, ayakta ${r.taret} taret`); bak('ışından sonra işe yaramaz kart gelmez', r.kart === 0, r.kart); bak('geçişte ve bitişte imleç gizli', r.imlec[0] === 'none' && r.imlec[1] === 'none' && r.imlec[2] !== 'none', r.imlec.join(', ')); bak('duraklatma ağır çekimi harcamaz', r.yavas === 1, r.yavas);
+  }),
+]);
+console.log(kotu ? `${kotu} denetim kaldı` : 'hepsi geçti'); process.exitCode = kotu ? 1 : 0;

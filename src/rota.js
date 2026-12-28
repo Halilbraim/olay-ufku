@@ -17,7 +17,7 @@ const ORTAM = [
 ];
 const FIRTINA = ['GÖKTAŞI FIRTINASI', 'KUYRUKLU YILDIZ YAĞMURU', 'YANAN ENKAZ YAĞMURU', 'GELGİT KIRILMASI'];
 
-export const say = () => G.hedefler.reduce((a, h) => a + (h.tur === 'dusman' && !h.olu), 0);
+export const say = () => G.hedefler.reduce((a, h) => a + (h.tur === 'dusman' && !h.olu && !h.cik), 0);
 export function* temiz(en = 14, az = 2.5) { yield az; let t = az; while (say() > 0 && t < en) { yield 0.35; t += 0.35; } yield 0.6; }
 function* yagmur(sn, ara, bs, cinsler) { let t = 0; while (t < sn) { kaya({ b: pick(bs), cins: pick(cinsler), hz: G.hiz * rnd(0.85, 1.25) }); const d = ara * rnd(0.5, 1.4); t += d; yield d; } }
 

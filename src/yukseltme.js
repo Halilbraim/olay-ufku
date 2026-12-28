@@ -79,7 +79,7 @@ export class Donanim {
   uygunMu(k) {
     const c = KARTLAR[k]; if (this.sv(k) >= c.max) return false;
     if (c.ister) return Object.entries(c.ister).every(([a, n]) => this.sv(a) >= n);
-    if (k === 'namlu' && this.sv('kuasar')) return false;
+    if ((k === 'namlu' || k === 'delici') && this.sv('kuasar')) return false; // ışın zaten her şeyi deler
     return true;
   }
   cek(n = 3) { // ağırlıklı çekiliş; hazır evrim varsa mutlaka gelir

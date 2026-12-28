@@ -81,6 +81,7 @@ export class Fizik {
     for (let i = 0; i < A.length; i++) { const a = A[i], za = a.p.z + a.r; for (let j = i + 1; j < A.length; j++) { const b = A[j]; if (b.p.z - b.r > za) break; const R = a.r + b.r; if (Math.abs(a.p.x - b.p.x) > R || Math.abs(a.p.y - b.p.y) > R) continue; this._cift(a, b); } }
   }
   _cift(a, b) {
+    if (a.bagli === b || b.bagli === a) return; // taret kendi enkazına vidalı: ikisi çarpışırsa enkaz ekrandan kaçar
     if (a.enkaz && b.enkaz) { if (a.r + b.r > 1.1) carpis(a, b, 0.4, 0.4); return; }
     const da = a.tur === 'dusman' || a.tur === 'mayin', db = b.tur === 'dusman' || b.tur === 'mayin'; if (da && db) return;
     if ((da || db) && !(a.enkaz || b.enkaz)) { const k = da ? b : a; if (!(k.firlat > G.t - 4)) return; }          // gemiler kendi hâlindeki kayalardan kaçınmayı bilir; senin savurduğundan kaçamaz

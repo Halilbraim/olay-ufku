@@ -39,7 +39,9 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `dekor.js` uçuş koridorunun (|x| < 30, |y| < 20) dışında durur ve nişangâhın önünden ışın geçirmez. Efektler dünyayla tam hızda kayar; yavaş kayan bir şeyin üstündeki parçacığa `yer(k)` eklenir.
 - `ton` çarpanı 1'den küçükse kaya "arka plan" sayılır: kenar ışığı da kısılır. Vurulabilir kayaların tonunu düşürme, okunurluk bozulur.
 - Geçici vektörler (`_a`, `_b`, `_c`) modül içinde paylaşılır. Bir işleve parametre verirken klonla.
-- Otomatik kalite, kare süresi 14,5 ms'yi geçince çözünürlüğü düşürür. Chrome bu laptopta Iris Xe'yi seçebilir, hız testi iki kartı da ölçer.
+- Otomatik kalite (`kaliteIzle`) önce ekranın tazeleme süresini ölçer, eşiği ona göre koyar: 60 Hz ekranda 16,7 ms yavaşlık sayılmaz. Düşürmek işe yaramazsa geri döner, kart rahatlayınca kaliteyi geri açar. Chrome bu laptopta Iris Xe'yi seçebilir, hız testi iki kartı da ölçer.
+- Ekrandaki yazılar (duyuru, ipucu, telsiz) oyun saatiyle akar: `sonra(ad, sn, iş)` kullan, `setTimeout` kullanma; yoksa duraklatmada ve kart ekranında akıp gider.
+- `h.cik` yolunu bitirip uzaklaşan düşmandır, sayımlara girmez. `h.bagli` bir hedefi taşıyıcısına bağlar, ikisi birbirine çarpmaz. `yan: true` olan boss parçası can çubuğuna girmez.
 - Fizik: `h.serbest` olan hedefi motor taşır; `h.kinematik` olanı kendi senaryosu taşır, çarpışmada duvar gibi davranır. Kütle `YOGUN[tur]·r³`.
 - `h.firlat` son 4 saniyede savrulmuş cismi işaretler; yalnız bunların çarpışması hasar verir (bilardo).
 - `blender/sdf.py` yüzlerin sarımı dışa bakmalı; ters olursa gövde bembeyaz görünür.
@@ -58,6 +60,8 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `test/akis.mjs` gerçek fare/klavye ile menüden Yeni Döngü'ye
 - `test/evrim.mjs` 5 evrim ve tam donanım, 3 gemi, bosslu ve bosssuz
 - `test/rota.mjs` bütün yollar, olaylar ve karşılaşmalar baştan sona; koşular farklı mı (dört tarayıcı açar, `npm test` onu en sona bırakır)
+- `test/hatalar.mjs` oynarken bulunmuş hataların geri gelmediği: menüler, yazılar, kalite, enkaz, kanat izi (üç tarayıcı açar)
+- `test/telefon.mjs` dört telefon boyunda göstergeler üst üste biniyor mu, düğmeler sığıyor mu; kareleri `test/cikti/tel_*.jpg`
 - `test/kiyas.mjs <eski adres|-> [tur] [olumsuz|olumlu]` zorluğu eski derlemeyle karşılaştırır (`npm test` içinde değildir)
 - `test/ses.mjs` efekt ve müzik düzeyi, kırpılma
 - `test/denge.mjs olumlu 4 0 0.25` sakar botla denge dökümü

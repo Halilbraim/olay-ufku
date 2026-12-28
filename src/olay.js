@@ -5,7 +5,7 @@ import { hedef, kaya, suru, mizrak, bak, zor, KRY } from './dusman.js';
 import { Iskelet } from './iskelet.js';
 import { renk } from './goruntu/gok.js';
 import { temiz, ortamKur } from './rota.js';
-import { clamp, damp, rnd, pick, isaret, lerp, v3, TAU, rasgeleYon } from './yardimci.js';
+import { clamp, damp, rnd, pick, isaret, lerp, smooth, v3, TAU, rasgeleYon } from './yardimci.js';
 
 // istenen renk için kaya tonu: her bölümün taşı ve ışığı başka renkte, onu geri böler
 const tas = (r, g, b) => { const c = renk(G.bolum.kaya[0]); return [r / c.x, g / c.y, b / c.z]; };
@@ -23,7 +23,7 @@ function mekik(x, y, z, i, avci) {
   return hedef({ tur: 'dost', ad: 'mekik', vurulmaz: true, sayilir: false, temas: 0, r: 0.1, s: 1.25, dogum: 0, ton: [0.6, 1.5, 1.9], p: v3(x * 1.25, y + 2, 16.5 - i * 0.4), v: v3(0, 0, -55), can: 100, f: rnd(TAU),
     guncelle(h, dt) {
       if (h.bitti) return; _a.set(x + Math.sin(h.t * 0.5 + h.f) * 1.2, y + Math.sin(h.t * 0.7 + h.f) * 0.8, z); if (h.git) _a.z = -900; _a.sub(h.p).multiplyScalar(0.9).clampLength(0, h.git ? 150 : 44); const vx = h.v.x; h.v.lerp(_a, 1 - Math.exp(-(h.git ? 1.2 : 2.4) * dt)); h.p.addScaledVector(h.v, dt); _q2.setFromEuler(new THREE.Euler(h.v.y * 0.01, -h.v.x * 0.02, clamp((vx - h.v.x) * 2 - h.v.x * 0.05, -0.4, 0.4))); h.q.slerp(_q2, 1 - Math.exp(-3 * dt)); if (h.p.z < -420) { h.sil = true; return; }
-      const L = avci.filter(a => !a.olu && !a.sil && a.p.z > -190); if (L.length && !h.git) { h.can -= L.length * dt * 0.95; h.at = (h.at || 0) - dt; if (h.at <= 0) { h.at = rnd(0.35, 0.9); const a = pick(L); G.efekt.cizgi(a.p, _b.copy(h.p).add(rasgeleYon(_c).multiplyScalar(1.4)), 0.26, 3.2, 0.5, 0.9, 1, 0.9); G.efekt.carpma(_b, [4, 1.2, 0.8], 5, 12); h.fx[0] = 0.4; } }
+      const L = avci.filter(a => !a.olu && !a.sil && !a.cik && a.p.z > -190); if (L.length && !h.git) { h.can -= L.length * dt * 0.95; h.at = (h.at || 0) - dt; if (h.at <= 0) { h.at = rnd(0.35, 0.9); const a = pick(L); G.efekt.cizgi(a.p, _b.copy(h.p).add(rasgeleYon(_c).multiplyScalar(1.4)), 0.26, 3.2, 0.5, 0.9, 1, 0.9); G.efekt.carpma(_b, [4, 1.2, 0.8], 5, 12); h.fx[0] = 0.4; } }
       h.fx[1] = clamp(1 - h.can / 100); if (h.fx[1] > 0.4 && Math.random() < dt * 12) G.efekt.bulut(_b.copy(h.p).add(_c.set(rnd(-1, 1), 0.6, 2)), 0, 1, 9, [0.1, 0.09, 0.09], 1.1, 0.5, 2, 3);
       if (h.can <= 0) { h.bitti = h.sil = true; G.efekt.patlama(h.p, 3.4, [6, 2.2, 0.6]); G.fizik.dagit('mekik', h.p, h.q, h.s, { v: h.v, guc: 13, sic: 1, isi: 1, omur: 1.5 }); G.ses.cal('patlaBuyuk', 0, h.p); G.ui.telsiz('KONVOY', pick(['Birini kaybettik!', 'Motor gitti, düşüyoruz!'])); }
       const g = 0.8 + (h.git ? 1.2 : 0); for (const [mx, my] of [[0.42, 0.38], [-0.42, 0.38], [0.42, -0.26], [-0.42, -0.26]]) { _b.set(mx, my, 4.0).multiplyScalar(h.s).applyQuaternion(h.q).add(h.p); _c.set(mx, my, 4.0 + 1.7 * g * rnd(0.9, 1.1)).multiplyScalar(h.s).applyQuaternion(h.q).add(h.p); G.efekt.cizgi(_b, _c, 0.30, 0.9 * g, 0.75 * g, 0.4 * g, 1, 0.7); }
@@ -35,7 +35,7 @@ function* kuyruklu(Y, s) {
   Y.kaya = 3; Y.enkaz = 0; G.ui.uyar('DEV KUYRUKLU YILDIZ'); G.ses.cal('uyari'); yield 1.4; const y = isaret(), A = v3(-215 * y, 96, -300), B = v3(105 * y, -44, -4), T = 9, yon = v3().copy(B).sub(A).normalize(), w = rasgeleYon(v3()).multiplyScalar(0.25), e1 = v3(0, 1, 0).cross(yon).normalize(), e2 = v3().crossVectors(yon, e1);
   hedef({ tur: 'kontrol', vurulmaz: true, sayilir: false, temas: 0, r: 30, dogum: 0, p: A.clone(), v: v3(),
     guncelle(h, dt) {
-      const u = h.t / T; h.p.lerpVectors(A, B, u); h.v.copy(B).sub(A).multiplyScalar(1 / T); _q.setFromAxisAngle(_a.copy(w).normalize(), dt * 0.25); h.q.premultiply(_q); if (u >= 1.02) { h.sil = true; return; } const yk = clamp(1 - h.p.distanceTo(G.oyuncu.p) / 130); G.sarsinti = Math.max(G.sarsinti, yk * 0.75); h.gur = (h.gur || 0) - dt; if (h.gur <= 0) { h.gur = 0.55; G.ses.cal('kayaGecis', 0, h.p); }
+      const u = (h.u = h.t / T); h.p.lerpVectors(A, B, u); h.v.copy(B).sub(A).multiplyScalar(1 / T); _q.setFromAxisAngle(_a.copy(w).normalize(), dt * 0.25); h.q.premultiply(_q); if (u >= 1.16) h.sil = true; if (u >= 1) return; /* çekirdek ekrandan çıktı, kuyruğu solarak ardından gelir */ const yk = clamp(1 - h.p.distanceTo(G.oyuncu.p) / 130); G.sarsinti = Math.max(G.sarsinti, yk * 0.75); h.gur = (h.gur || 0) - dt; if (h.gur <= 0) { h.gur = 0.55; G.ses.cal('kayaGecis', 0, h.p); }
       if (Math.random() < dt * 22) { rasgeleYon(_a).multiplyScalar(rnd(4, 11)); _b.copy(h.p).add(_a); G.efekt.bulut(_b, h.v.x * 0.35 + _a.x * 0.4, h.v.y * 0.35 + _a.y * 0.4, h.v.z * 0.35, [0.07, 0.19, 0.27], rnd(1.2, 2.2), 6, rnd(12, 20), 0); }
       if (dt > 0) for (let i = 0; i < 3; i++) { rasgeleYon(_a).multiplyScalar(12); _b.copy(h.p).add(_a); G.efekt.kivilcim(_b, h.v.x * 0.4 + _a.x, h.v.y * 0.4 + _a.y, h.v.z * 0.4, 1.2, 2.8, 3.6, rnd(0.8, 1.8), 0.13, 0.05, 0.4, 0); }
       h.dok = (h.dok || 0) - dt; if (h.dok <= 0 && h.p.z > -260 && u < 0.92) { h.dok = 0.34; _b.copy(h.p).addScaledVector(rasgeleYon(_a), 9); const tk = (4 + rnd(6)) / 1, vz = clamp(-_b.z / tk, 16, 60); kaya({ b: pick([1.3, 1.5, 2.2]), cins: Math.random() < 0.45 ? 'kristal' : 'tas', p: _b.clone(), v: v3((rnd(-G.sinir.x, G.sinir.x) - _b.x) * (vz / Math.max(20, -_b.z)), (rnd(-6, 7) - _b.y) * (vz / Math.max(20, -_b.z)), vz) }); }
@@ -45,7 +45,7 @@ function* kuyruklu(Y, s) {
 
 // çekirdek, koma ve iki kuyruk: mavi iyon kuyruğu düz gider ve dalgalanır, altın toz kuyruğu yana kıvrılır (ağır tozu ışık basıncı daha yavaş iter)
 function kuyrukCiz(h, yon, e1, e2) {
-  const t = G.t, E = G.efekt, gir = clamp(h.t / 0.8), bz = [0, 0, 0.26 + Math.sin(t * 2.4) * 0.08, 0], ton = [0.25, 0.85, 1.5];
+  const t = G.t, E = G.efekt, gir = clamp(h.t / 0.8) * (1 - smooth(0.98, 1.15, h.u || 0)), bz = [0, 0, 0.26 + Math.sin(t * 2.4) * 0.08, 0], ton = [0.25, 0.85, 1.5];
   G.cizim.ciz('kaya2', h.p, h.q, 12, [0, 0, 1, 0], (h.ton2 ??= tas(0.3, 0.46, 0.6))); for (let j = 0; j < 2; j++) for (const k of KRY) { _a.copy(k.d); if (j) _a.set(-_a.y, _a.z, -_a.x); _q2.setFromUnitVectors(Z, _a); _a.applyQuaternion(h.q).multiplyScalar(10.2).add(h.p); _q.copy(h.q).multiply(_q2); G.cizim.ciz('kristal', _a, _q, 12 * k.s * (j ? 0.6 : 0.95), bz, ton); }
   _a.copy(h.p).addScaledVector(yon, 6); _b.copy(h.p).addScaledVector(yon, -26); E.cizgi(_a, _b, 27, 0.12 * gir, 0.34 * gir, 0.5 * gir, 2, 0.9);
   const S = 8; for (let k = 0; k < 20; k++) { const toz = k > 11, a = (k / (toz ? 8 : 12)) * TAU, R = toz ? 10 : 7, L = (toz ? 120 : 200) * (0.8 + 0.2 * Math.sin(k * 2.7)), n = (u, o) => { const f = Math.sin(t * (toz ? 1.6 : 3.4) - u * (toz ? 4 : 9) + k * 1.9) * u * (toz ? 4 : 6); o.copy(h.p).addScaledVector(yon, -u * L - 2).addScaledVector(e1, Math.cos(a) * R * (0.7 + u * 1.7) + f).addScaledVector(e2, Math.sin(a) * R * (0.7 + u * 1.7) + (toz ? u * u * 62 : 0)); return o; };
@@ -62,10 +62,10 @@ function* altin(Y, s) {
 }
 
 // ------------------------------------------------------------------ Kızıl As
-const SOZ = { ilk: ['Bu gökyüzü benim. Yolumdan çekil.', 'Güzel gemi. Parçalarını satarım.', 'Seni uzaktan izliyordum. Yavaşsın.'], kac: ['İyi vuruş. Bunu unutmam.', 'Bugünlük bu kadar. Ufukta görüşürüz.'], sure: ['Sıkıldım. Bir dahakine daha iyi uç.', 'Yakıtım değerli. Şimdilik yaşa.'], don: ['Yine sen. Bu sefer kaçış yok.', 'Gemimi onardım. Yalnız senin için.'], son: ['Demek ufku sen geçeceksin...', 'Güzel uçtun, pilot.'] };
+const SOZ = { ilk: ['Bu gökyüzü benim. Yolumdan çekil.', 'Güzel gemi. Parçalarını satarım.', 'Seni uzaktan izliyordum. Yavaşsın.'], kac: ['İyi vuruş. Bunu unutmam.', 'Bugünlük bu kadar. Ufukta görüşürüz.'], sure: ['Sıkıldım. Bir dahakine daha iyi uç.', 'Yakıtım değerli. Şimdilik yaşa.'], don: ['Yine sen. Bu sefer kaçış yok.', 'Gemimi onardım. Yalnız senin için.'], geri: ['Beni düşürdüğünü mü sandın? Bu yeni gemim.', 'Kurtarma kapsülü diye bir şey var, pilot.'], son: ['Demek ufku sen geçeceksin...', 'Güzel uçtun, pilot.'] };
 const KIR = [3.6, 0.55, 0.32];
 function* kizilAs(Y, s, plan, son) {
-  Y.kaya = 2.4; Y.enkaz = 0; yield 0.8; G.ses.cal('gecis'); G.ui.duyuru('KIZIL AS', son ? 'Hesaplaşma vakti' : 'Rakip pilot', 'uyari'); const h = asGemi(son); yield 1.6; G.ui.telsiz('KIZIL AS', pick(son && plan.as.kacti ? SOZ.don : SOZ.ilk), 'as'); while (!h.olu && !h.sil) yield 0.4; if (h.olu) plan.as.yendi = true; else plan.as.kacti = true; yield 2.5;
+  Y.kaya = 2.4; Y.enkaz = 0; yield 0.8; G.ses.cal('gecis'); G.ui.duyuru('KIZIL AS', son ? 'Hesaplaşma vakti' : 'Rakip pilot', 'uyari'); const h = asGemi(son); yield 1.6; G.ui.telsiz('KIZIL AS', pick(!son ? SOZ.ilk : plan.as.yendi ? SOZ.geri : plan.as.kacti ? SOZ.don : SOZ.ilk), 'as'); while (!h.olu && !h.sil) yield 0.4; if (h.olu) plan.as.yendi = true; else plan.as.kacti = true; yield 2.5;
 }
 export function asGemi(son) {
   const yan = isaret(), olcek = 1.5, can = (son ? 1050 : 620) * zor(), isk = new Iskelet();

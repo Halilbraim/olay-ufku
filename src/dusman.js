@@ -70,7 +70,10 @@ export const bez = P => (u, o) => { const w = 1 - u; return o.set(0, 0, 0).addSc
 
 export function sinek(yolF, gec = 0, sure = 7, elit = false, at = 0.35) {
   const h = elitle(hedef({ ad: 'sinek', r: 1.35, s: 1.15, hp: 26 * zor(), skor: 25, xp: 1, temas: 18, kirilgan: true, u: -gec / sure, sure, at: Math.random() < at || elit ? rnd(0.25, 0.5) : 9, dogum: 1, kinematik: true, hiz: v3(), oldu: patla(1.0),
-    guncelle(h, dt) { if (h.serbest) return; h.u += dt / h.sure; if (h.u < 0) { h.p.set(0, 0, -500); h.dogum = 1; return; } _d.copy(h.p); yolF(clamp(h.u), h.p); if (_d.z > -490 && dt > 0) { h.hiz.copy(h.p).sub(_d).divideScalar(dt); h.v = h.hiz; } if (h.u >= 1) { h.sil = true; return; }
+    guncelle(h, dt) { if (h.serbest) return; h.u += dt / h.sure; if (h.u < 0) { h.p.set(0, 0, -500); h.dogum = 1; return; }
+      if (h.u >= 1) { // yolu bitti: tek karede silinmez, gazlayıp küçülerek uzaklaşır. `cik` olan sayılmaz, dalga onu beklemez
+        h.cik = (h.cik || 0) + dt; h.hiz.multiplyScalar(Math.exp(1.8 * dt)); h.p.addScaledVector(h.hiz, dt); h.dogum = smooth(0.25, 0.8, h.cik); if (h.cik > 0.8) h.sil = true; if (h.hiz.lengthSq() > 1) { bak(_q2, _a.copy(h.hiz).normalize(), 0); h.q.slerp(_q2, 1 - Math.exp(-10 * dt)); } return; }
+      _d.copy(h.p); yolF(clamp(h.u), h.p); if (_d.z > -490 && dt > 0) { h.hiz.copy(h.p).sub(_d).divideScalar(dt); h.v = h.hiz; }
       if (h.hiz.lengthSq() > 1) { _a.copy(h.hiz).normalize().multiplyScalar(0.7).add(_b.copy(G.oyuncu.p).sub(h.p).normalize()).normalize(); bak(_q2, _a, h.t * 3); h.q.slerp(_q2, 1 - Math.exp(-8 * dt)); }
       if (h.u > h.at && h.p.z < -22) { h.at += elit ? 0.09 : 0.4; G.silah.dusmanAt(h.p, G.silah.nisanla(h.p, 0.03, 0.15), mermiHiz(), {}); G.ses.cal('dusmanAt', 0, h.p); } } }), elit);
   h.p.set(0, 0, -500); return h;
@@ -135,7 +138,7 @@ export function tasiyici(k = {}) {
     guncelle(h, dt) {
       if (h.t > h.omur) { h.v.y = damp(h.v.y, 30, 0.6, dt); h.p.addScaledVector(h.v, dt); if (h.p.y > 80) h.sil = true; return; }
       h.hd.x = (k.x ?? 0) + Math.sin(h.t * 0.25) * 16; _a.copy(h.hd).sub(h.p).multiplyScalar(0.8).clampLength(0, 90); h.v.lerp(_a, 1 - Math.exp(-2 * dt)); h.p.addScaledVector(h.v, dt); oyuncuyaBak(h, dt, 1.2); h.bek -= dt; if (h.t < 3) return;
-      if (h.bek <= 0) { h.bek = 5.2; const n = G.hedefler.reduce((a, x) => a + (x.ad === 'sinek' && !x.olu), 0); if (n < 14) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const b = _b.set(2.8 * s * h.s, 0, -3).applyQuaternion(h.q).add(h.p).clone(), e = v3(rnd(-26, 26), rnd(-8, 12), rnd(-40, -28)), f = v3(-90 * s, rnd(0, 40), -80), c = b.clone().add(v3(26 * s, rnd(-6, 12), 20)); sinek(bez([b, c, e, f]), i * 0.3, 6.5, false, 0.6); } G.ses.cal('dusmanAgir'); }
+      if (h.bek <= 0) { h.bek = 5.2; const n = G.hedefler.reduce((a, x) => a + (x.ad === 'sinek' && !x.olu && !x.cik), 0); if (n < 14) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const b = _b.set(2.8 * s * h.s, 0, -3).applyQuaternion(h.q).add(h.p).clone(), e = v3(rnd(-26, 26), rnd(-8, 12), rnd(-40, -28)), f = v3(-90 * s, rnd(0, 40), -80), c = b.clone().add(v3(26 * s, rnd(-6, 12), 20)); sinek(bez([b, c, e, f]), i * 0.3, 6.5, false, 0.6); } G.ses.cal('dusmanAgir'); }
       h.ates = (h.ates ?? 1) - dt; if (h.ates <= 0) { h.ates = 1.5; koni(_c.set(0, -0.2, -5.6).multiplyScalar(h.s).applyQuaternion(h.q).add(h.p), G.silah.nisanla(h.p, 0, 0.2), 8, 0.09 + Math.random() * 0.08, mermiHiz(), rnd(TAU), { c: TURUNCU, r: 0.75 }); G.ses.cal('dusmanAgir', 0, h.p); }
     } }); return h;
 }
@@ -145,7 +148,7 @@ export function enkaz(k = {}) {
   const ad = k.ad || pick(['enkaz1', 'enkaz2', 'enkaz3']), S = { enkaz1: 0.9, enkaz2: 1.15, enkaz3: 0.95 }[ad] * (k.b || 1), p = v3(k.x ?? rnd(-17, 17), k.y ?? rnd(-8, 9), -340);
   const h = hedef({ tur: 'enkaz', ad, r: 4.4 * S, s: S, hp: 190 * zor(), agir: true, skor: 80, xp: 4, temas: 38, ton: [1.2, 0.4, 0.12], ganimet: { hurda: rndi(3, 6) }, p, serbest: 1, v: v3(0, 0, G.hiz * 0.62), q: rasgeleQuat(), av: rasgeleYon(v3()).multiplyScalar(rnd(0.05, 0.25)), kapsul: ad === 'enkaz1' ? 7 * S : 0, oldu: patla(3.4, [6, 2.4, 0.6], 'patlaBuyuk'),
     guncelle(h, dt) { if (Math.random() < dt * 9) { _a.copy(h.p).add(rasgeleYon(_b).multiplyScalar(h.r * 0.6)); G.efekt.bulut(_a, 0, 2, h.v.z, [1.6, 0.5, 0.12], rnd(0.4, 0.9), 0.6, 2.2, 2); } if (Math.random() < dt * 5) G.efekt.kivilcim(_a, rnd(-8, 8), rnd(-8, 8), h.v.z, 5, 2.4, 0.8, 0.7, 0.06, 0.03, 0.6, 0); } });
-  if (k.taret) { const t = hedef({ ad: 'taret', r: 1.7, s: 1.35, hp: 95 * zor(), skor: 110, xp: 3, temas: 20, ganimet: { hurda: 2 }, bek: rnd(1, 2), v: h.v, kinematik: true, oldu: patla(1.6), guncelle(t, dt) { if (!h.olu) t.p.copy(h.p).add(_a.set(0, h.r * 0.75, 0)); else if (!t.serbest) { t.kinematik = t.sabit = false; t.serbest = 1; t.v = t.v.clone(); t.av = rasgeleYon(v3()).multiplyScalar(1.5); } oyuncuyaBak(t, dt, 5); taretAt(t, dt); } }); t.p.copy(p); }
+  if (k.taret) { const t = hedef({ ad: 'taret', r: 1.7, s: 1.35, hp: 95 * zor(), skor: 110, xp: 3, temas: 20, ganimet: { hurda: 2 }, bek: rnd(1, 2), v: h.v, kinematik: true, sabit: true, bagli: h, oldu: patla(1.6), guncelle(t, dt) { if (!h.olu) t.p.copy(h.p).add(_a.set(0, h.r * 0.75, 0)); else if (!t.serbest) { t.kinematik = t.sabit = false; t.serbest = 1; t.bagli = null; t.v = t.v.clone(); t.av = rasgeleYon(v3()).multiplyScalar(1.5); } oyuncuyaBak(t, dt, 5); taretAt(t, dt); } }); t.p.copy(p); }
   return h;
 }
 export function taretAt(t, dt, ara = 2.1, c = MAGENTA) { t.bek -= dt; if (t.p.z > -18 || t.p.z < -190) return; if (t.bek <= 0) { t.seri = (t.seri || 0) + 1; t.bek = t.seri % 3 ? 0.16 : ara; for (const s of [-1, 1]) { _b.set(0.3 * s * t.s, 0.2 * t.s, -1.9 * t.s).applyQuaternion(t.q).add(t.p); G.silah.dusmanAt(_b, G.silah.nisanla(_b, 0.015, 0.3), mermiHiz() * 1.15, { c, d: 9, r: 0.55 }); } G.ses.cal('dusmanAt', 0, t.p); } }

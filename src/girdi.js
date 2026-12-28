@@ -9,6 +9,7 @@ export class Girdi {
     addEventListener('keydown', e => { if (e.repeat) { if (oyunda() && ['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); return; } G.ses?.baslat(); if (G.tusOlay?.(e)) { e.preventDefault(); return; } this.t.add(e.code); if (oyunda()) { if (e.code === 'Space') { this.atilBas = true; e.preventDefault(); } if (e.code === 'KeyE' || e.code === 'KeyQ' || e.code === 'KeyF') this.bombaBas = true; if (e.code.startsWith('Arrow') || e.code === 'Tab') e.preventDefault(); } });
     addEventListener('keyup', e => this.t.delete(e.code));
     addEventListener('blur', () => { this.t.clear(); this.f.sol = this.f.sag = false; if (oyunda() && !G.test) G.duraklat?.(); });
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && oyunda() && !G.test) G.duraklat?.(); }); // tam ekranda Esc tuşunu tarayıcı yutar: çıkış duraklatma sayılır
     const yer = e => { this.fare.x = (e.clientX / innerWidth) * 2 - 1; this.fare.y = 1 - (e.clientY / innerHeight) * 2; };
     addEventListener('pointermove', e => { if (e.pointerType === 'touch') { if (e.pointerId === this.dk.id) { const k = 2.1 * G.sinir.x / Math.min(innerWidth, 900) * 2; this.dk.x += (e.clientX - this.dk.px) * k; this.dk.y -= (e.clientY - this.dk.py) * k; this.dk.px = e.clientX; this.dk.py = e.clientY; } return; } this.kol = false; yer(e); });
     // menüdeki ilk dokunuş da sayılır: ipuçları ve düğmeler baştan dokunmatiğe göre gelir; fareye dönülürse geri alınır
@@ -22,8 +23,8 @@ export class Girdi {
   dokunAc() { if (!this.dokunmatik) { this.dokunmatik = true; document.body.classList.add('dokunmatik'); this.dk.x = G.oyuncu?.p.x || 0; this.dk.y = G.oyuncu?.p.y || 0; } }
   guncelle(dt) {
     const h = (...k) => k.some(a => this.t.has(a)); this.x = (h('KeyD', 'ArrowRight') ? 1 : 0) - (h('KeyA', 'ArrowLeft') ? 1 : 0); this.y = (h('KeyW', 'ArrowUp') ? 1 : 0) - (h('KeyS', 'ArrowDown') ? 1 : 0);
-    if (G.ayar.tersY) this.y = -this.y; this.ates = this.f.sol || G.ayar.oto || this.dokunmatik; this.fuze = this.f.sag || h('KeyR', 'ControlLeft') || !!this.dug.fuze; this.zaman = h('ShiftLeft', 'ShiftRight') || !!this.dug.zaman; this.atil = !!this.atilBas; this.bomba = !!this.bombaBas; this.atilBas = this.bombaBas = false; this.hedef = null;
-    if (this.dokunmatik) { const s = G.sinir; this.dk.x = clamp(this.dk.x, -s.x, s.x); this.dk.y = clamp(this.dk.y, s.y0, s.y1); this.hedef = { x: this.dk.x, y: this.dk.y }; if (this.dk.id === null && (this.x || this.y)) this.hedef = null; }
+    if (G.ayar.tersY) this.y = -this.y; this.ates = this.f.sol || G.ayar.oto || this.dokunmatik; this.fuze = this.f.sag || h('KeyR') || !!this.dug.fuze; /* Ctrl kullanılmaz: Ctrl+W sekmeyi kapatır */ this.zaman = h('ShiftLeft', 'ShiftRight') || !!this.dug.zaman; this.atil = !!this.atilBas; this.bomba = !!this.bombaBas; this.atilBas = this.bombaBas = false; this.hedef = null;
+    if (this.dokunmatik) { const s = G.sinir, o = G.oyuncu; if (o.atil > 0) { this.dk.x += o.p.x - this.ox; this.dk.y += o.p.y - this.oy; } this.ox = o.p.x; this.oy = o.p.y; /* parmağın hedefi atılmayla birlikte kayar, yoksa gemi geri döner */ this.dk.x = clamp(this.dk.x, -s.x, s.x); this.dk.y = clamp(this.dk.y, s.y0, s.y1); this.hedef = { x: this.dk.x, y: this.dk.y }; if (this.dk.id === null && (this.x || this.y)) this.hedef = null; }
     else if (G.ayar.kontrol === 'fare' && !this.x && !this.y) { const s = G.sinir; this.hedef = { x: clamp(this.fare.x * s.x * 1.25, -s.x, s.x), y: clamp((s.y0 + s.y1) / 2 + this.fare.y * (s.y1 - s.y0) * 0.62, s.y0, s.y1) }; }
     // oyun kolu
     const p = [...(navigator.getGamepads?.() || [])].find(Boolean); if (p) {
