@@ -20,7 +20,7 @@ export function hedef(o) {
 const YOGUN = { kaya: 1, mayin: 0.9, enkaz: 1.2, sandik: 0.5, dugum: 4 }; // yoğunluk: kütle = ρ·r³
 
 // ------------------------------------------------------------------ göktaşı
-const KRY = Array.from({ length: 7 }, () => { const d = rasgeleYon(v3()); return { d, q: new THREE.Quaternion().setFromUnitVectors(ZP, _a.copy(d).add(rasgeleYon(v3()).multiplyScalar(0.35)).normalize()), s: rnd(0.35, 0.75) }; });
+export const KRY = Array.from({ length: 7 }, () => { const d = rasgeleYon(v3()); return { d, q: new THREE.Quaternion().setFromUnitVectors(ZP, _a.copy(d).add(rasgeleYon(v3()).multiplyScalar(0.35)).normalize()), s: rnd(0.35, 0.75) }; });
 export function kaya(o = {}) {
   const b = o.b || pick([1.3, 1.5, 2.2, 2.6, 3.4, 4.8]), cins = o.cins || 'tas', tn = rnd(0.75, 1.25), sn = G.sinir;
   const p = o.p ? o.p.clone() : null, hz = o.hz ?? G.hiz * rnd(0.72, 1.05); let v = o.v;
@@ -60,6 +60,9 @@ export function yol(tip, k = {}) {
   if (tip === 'dalga') return (u, o) => o.set(lerp(-75, 75, u) * s, y + Math.sin(u * 12) * 7, -58 - Math.sin(u * Math.PI) * 22);
   if (tip === 'kanca') { const P = [v3(85 * s, 26, -210), v3(20 * s, -14, -60), v3(-26 * s, 2, -26), v3(-95 * s, 34, -90)]; return bez(P); }
   if (tip === 'dalis') { const X = rnd(-14, 14); const P = [v3(X * 2, 58, -190), v3(X, 22, -90), v3(X * 0.5, -10, -50), v3(-X * 2, -4, 18)]; return bez(P); }
+  if (tip === 'sekiz') return (u, o) => { const g = 1 - smooth(0, 0.18, u), c = smooth(0.86, 1, u); return o.set(Math.sin(u * TAU * 1.5) * 27 * s + c * 80 * s, 2 + Math.sin(u * TAU * 3) * 9 + g * 40 + c * 25, -56 + Math.cos(u * TAU * 1.5) * 12 - g * 200); };
+  if (tip === 'makas') return bez([v3(-92 * s, 16, -150), v3(-34 * s, y, -62), v3(34 * s, -y, -40), v3(98 * s, -12, -130)]);
+  if (tip === 'perde') { const X = k.X || 0; return (u, o) => o.set(X + Math.sin(u * 9 + X) * 2.4, y * 0.6 + Math.sin(u * 7 + X * 0.3) * 5, lerp(-270, 18, Math.pow(u, 1.15))); }
   const P = [v3(-80 * s, y + 18, -170), v3(-10 * s, y, -30), v3(24 * s, y - 6, -44), v3(90 * s, y + 20, -170)]; return bez(P);
 }
 export const bez = P => (u, o) => { const w = 1 - u; return o.set(0, 0, 0).addScaledVector(P[0], w * w * w).addScaledVector(P[1], 3 * w * w * u).addScaledVector(P[2], 3 * w * u * u).addScaledVector(P[3], u * u * u); };
@@ -71,7 +74,11 @@ export function sinek(yolF, gec = 0, sure = 7, elit = false, at = 0.35) {
       if (h.u > h.at && h.p.z < -22) { h.at += elit ? 0.09 : 0.4; G.silah.dusmanAt(h.p, G.silah.nisanla(h.p, 0.03, 0.15), mermiHiz(), {}); G.ses.cal('dusmanAt', 0, h.p); } } }), elit);
   h.p.set(0, 0, -500); return h;
 }
-export function suru(n, tip = pick(['kavis', 'kanca', 'dalga', 'sarmal', 'dalis']), k = {}) { const f = yol(tip, k), l = []; for (let i = 0; i < n; i++) l.push(sinek(tip === 'sarmal' && i % 2 ? yol(tip, { ...k }) : f, i * (k.ara || 0.34), k.sure || rnd(5.5, 7.5), false, k.at ?? 0.35)); return l; }
+export function suru(n, tip = pick(['kavis', 'kanca', 'dalga', 'sarmal', 'dalis']), k = {}) { const f = yol(tip, k), l = [];
+  if (tip === 'perde') { const y = rnd(-5, 7), g = (G.sinir.x * 1.7) / (n - 1); for (let i = 0; i < n; i++) l.push(sinek(yol(tip, { y, X: (i - (n - 1) / 2) * g }), Math.abs(i - (n - 1) / 2) * 0.22, k.sure || 6.5, false, k.at ?? 0.35)); return l; }
+  if (tip === 'makas') { const y = rnd(2, 8), a = yol(tip, { s: 1, y }), b = yol(tip, { s: -1, y: -y }); for (let i = 0; i < n; i++) l.push(sinek(i % 2 ? a : b, (i >> 1) * (k.ara || 0.34), k.sure || 6.4, false, k.at ?? 0.35)); return l; }
+  if (tip === 'sekiz') k = { sure: 9, ...k };
+  for (let i = 0; i < n; i++) l.push(sinek(tip === 'sarmal' && i % 2 ? yol(tip, { ...k }) : f, i * (k.ara || 0.34), k.sure || rnd(5.5, 7.5), false, k.at ?? 0.35)); return l; }
 
 // ------------------------------------------------------------------ avcı
 export function mizrak(k = {}) {

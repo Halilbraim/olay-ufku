@@ -8,6 +8,9 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 | Dosya | İçerik |
 |---|---|
 | `sahne.js` | Sektör görünümleri (`BOLUMLER`) ve senaryolar. Senaryolar üreteçtir: `yield 2` iki saniye bekler |
+| `rota.js` | Koşu planı (`Plan`, tohumlu), 17 karşılaşma (`KARSI`), 8 yol (`YOLLAR`), yol ayrımı kapıları, anafor |
+| `olay.js` | Sürpriz olaylar: konvoy, kuyruklu yıldız, altın göktaşı, Kızıl As |
+| `iskelet.js` | Geminin hareketli parçaları (kanat, dümen, fren, türbin, lüle yaprakları); oyuncu ve Kızıl As ortak kullanır |
 | `dusman.js` | Kayalar, düşmanlar, engeller |
 | `bosstaban.js`, `boss.js`, `leviathan.js` | Boss tabanı; Öğütücü, Amiral, Göz; Leviathan |
 | `fizik.js` | Çarpışma, itme, enkaz, patlama, çekim. `dagit(ad, p, q, s, {...})` modeli parçalarına ayırır |
@@ -23,6 +26,11 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 | `modeller.gen.js` | Üretilmiş dosya, elle düzenlenmez |
 
 ## Bilinmesi gerekenler
+- Bir sektörün akışı `sahne.js` içindeki `akis`: giriş, ayrım, yol, olay, ayrım, yol, doruk, boss. Uzunluğu `rota.js` içindeki `BUTCE` belirler.
+- Zorluk ayarı: `ORTAM[i].kaya` iki ortam kayası arasındaki süredir (küçülürse zorlaşır), `ARA` karşılaşmaların üstüne binen öbeklerdir. Değiştirince `test/kiyas.mjs` ile eski derlemeye karşı ölç; koşular arası sapma büyüktür, en az 8 koşu al.
+- Kayanın rengi sektör rengi × `ton`. Belli bir renk istiyorsan `olay.js` içindeki `tas(r, g, b)` kullan, sektör rengini geri böler.
+- `gok.js` içindeki `renk(hex)` bir vektör döndürür (`x, y, z`), `r, g, b` alanları yoktur. Yanlış alan NaN üretir, ekranda beyaz leke olarak görünür.
+- Blender'da aynı kalıptan başka renkte gemi: `Model.boya` sözlüğü. `boya` varken aşınmış kenar malzemesi kullanılmaz, yoksa kenarlar boyayı bastırır.
 - `G.efekt.guncelle` karenin en sonunda çalışır. O kare açılan bir izin henüz noktası olmayabilir (`z.n === 0`).
 - `ton` çarpanı 1'den küçükse kaya "arka plan" sayılır: kenar ışığı da kısılır. Vurulabilir kayaların tonunu düşürme, okunurluk bozulur.
 - Geçici vektörler (`_a`, `_b`, `_c`) modül içinde paylaşılır. Bir işleve parametre verirken klonla.
@@ -34,7 +42,7 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - Kart ekranı kuralı: bekleyen seviye sayısı kadar açılır. `akis.mjs` bunu denetler.
 - GitHub Pages deponun kökünü yayımlar (Settings → Pages: `master`, `/`). Kökteki `index.html` Vite içindir; ham açılırsa `<!--ham-->` parçası `dist/index.html`'e geçirir, Vite o parçayı siler (`vite.config.js`).
 - `?sektor=2` adres eki oyunu 3. sektörden başlatır.
-- `G.test` bayrakları: `olumsuz`, `bossaGec`, `kartSec`, `bot`, `sakar`, `elle`. `G.test` varken kayıt yazılmaz.
+- `G.test` bayrakları: `tohum`, `yol`, `olay`, `olumsuz`, `bossaGec`, `kartSec`, `bot`, `sakar`, `elle`. `G.test` varken kayıt yazılmaz.
 
 ## Testler
 - `test/fizik.mjs` momentum, enerji, dönme, soğuma (tarayıcısız)
@@ -44,7 +52,9 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `test/iscisiz.mjs` Worker engelliyken sesler üretiliyor mu (`npm test` içinde değildir)
 - `test/akis.mjs` gerçek fare/klavye ile menüden Yeni Döngü'ye
 - `test/evrim.mjs` 5 evrim ve tam donanım, 3 gemi, bosslu ve bosssuz
+- `test/rota.mjs` bütün yollar, olaylar ve karşılaşmalar baştan sona; koşular farklı mı (dört tarayıcı açar, `npm test` onu en sona bırakır)
+- `test/kiyas.mjs <eski adres|-> [tur] [olumsuz|olumlu]` zorluğu eski derlemeyle karşılaştırır (`npm test` içinde değildir)
 - `test/ses.mjs` efekt ve müzik düzeyi, kırpılma
 - `test/denge.mjs olumlu 4 0 0.25` sakar botla denge dökümü
-- `test/hiz.mjs` derlenmiş dosyanın kare süresi, iki ekran kartında (`npm test` içinde değildir)
+- `test/hiz.mjs [yuksek|dusuk] [dosya] [sektörler]` derlenmiş dosyanın kare süresi, iki ekran kartında (`npm test` içinde değildir). İlk ölçülen sektör ısınma yüzünden yavaş çıkar; başka oyun açıkken ölçme
 - `node test/cek.mjs is.json` oyun saatini ileri sarıp ekran görüntüsü alır

@@ -1,5 +1,5 @@
 // blender/cikti/*.bin -> src/modeller.gen.js (gzip + base64, tek dosyalık oyun için)
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,7 @@ for (const f of readdirSync(dizin).filter(f => f.endsWith('.bin')).sort()) {
   parca.push(b, Buffer.alloc(dolgu));
   of += b.length + dolgu;
 }
+const mafsal = existsSync(join(dizin, 'mafsal.json')) ? readFileSync(join(dizin, 'mafsal.json'), 'utf8') : '{}';
 const gz = gzipSync(Buffer.concat(parca), { level: 9 });
-writeFileSync(join(kok, 'src', 'modeller.gen.js'), `// otomatik üretildi: npm run modeller\nexport const LISTE=${JSON.stringify(liste)};\nexport const VERI="${gz.toString('base64')}";\n`);
+writeFileSync(join(kok, 'src', 'modeller.gen.js'), `// otomatik üretildi: npm run modeller\nexport const LISTE=${JSON.stringify(liste)};\nexport const MAFSAL=${mafsal};\nexport const VERI="${gz.toString('base64')}";\n`);
 console.log(`${liste.length} model, ham ${(of / 1e6).toFixed(2)} MB, gzip ${(gz.length / 1e6).toFixed(2)} MB`);

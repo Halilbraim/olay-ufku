@@ -59,17 +59,17 @@ export class Silah {
     // nişan altında hedef varsa hıza göre öne nişan al: p + v·t
     const H = 270, hd = G.nisanHedef; _d.copy(G.nisan); if (hd && !hd.olu) { const t = hd.p.distanceTo(o.p) / H; _d.copy(hd.p).addScaledVector(hd.hiz || hd.v, t); }
     for (let i = 0; i < n; i++) {
-      o.dunyaya(uc[i], _a); _b.copy(_d).sub(_a).normalize(); const krit = Math.random() < S.krit;
+      o.uc(i, _a); _b.copy(_d).sub(_a).normalize(); const krit = Math.random() < S.krit;
       const y = rnd(0.0035), a = rnd(TAU); _b.x += Math.cos(a) * y; _b.y += Math.sin(a) * y;
       this.mermi.push({ p: _a.clone(), v: _b.clone().multiplyScalar(H), d: S.dmg * (n > 4 ? 0.88 : 1) * (krit ? S.kritX : 1), del: S.delme, krit, o: 1.5, g: null });
       G.efekt.bulut(_a, 0, 0, -10, krit ? KRIT : [0.5, 1.7, 2.6], 0.07, 0.35, 0.9, 0);
     }
-    o.geri = 1; o.isik.intensity = 26; G.ses.cal('plazma'); G.ist.atis += n;
+    o.geri = 1; o.iskelet.ates(); o.isik.intensity = 26; G.ses.cal('plazma'); G.ist.atis += n;
   }
   kuasar(dt, S, o) { // sürekli ışın evrimi
     this.kuasarT = Math.min(1, this.kuasarT + dt * 4); const uc = o.gemi.uc, bas = o.dunyaya([0, -0.15, -3.4], v3()); _b.copy(G.nisan).sub(bas).normalize(); const son = bas.clone().addScaledVector(_b, 260);
     const w = (0.55 + 0.12 * S.namlu) * this.kuasarT * (1 + Math.sin(G.rt * 60) * 0.07); G.efekt.cizgi(bas, son, w * 1.7, 0.7, 1.5, 2.6, 1); G.efekt.cizgi(bas, son, w * 0.5, 3.5, 3.6, 4, 0);
-    for (let i = 0; i < 2; i++) { o.dunyaya(uc[i], _a); G.efekt.cizgi(_a, bas, 0.16, 0.8, 1.9, 3, 2); } o.isik.intensity = 34; G.ses.kuasar = 1; G.sarsinti = Math.max(G.sarsinti, 0.12);
+    for (let i = 0; i < 2; i++) { o.uc(i, _a); G.efekt.cizgi(_a, bas, 0.16, 0.8, 1.9, 3, 2); } o.iskelet.isi = Math.min(1, o.iskelet.isi + dt * 0.5); o.isik.intensity = 34; G.ses.kuasar = 1; G.sarsinti = Math.max(G.sarsinti, 0.12);
     this.atis -= dt; const vurAn = this.atis <= 0; if (vurAn) this.atis = 0.075; if (!vurAn) return;
     const dps = S.dmg * S.hiz * S.namlu * 1.25; for (const h of [...G.hedefler]) { if (h.olu || h.vurulmaz || h.dogum > 0.3) continue; const r = h.r + w + 0.7; if (parcaUzaklik2(h.p, bas, son) < r * r) { const k = Math.random() < S.krit; _c.copy(_b).multiplyScalar(bas.distanceTo(h.p)).add(bas); this.isabet(h, _c.clone(), dps * 0.075 * (k ? S.kritX : 1), k, _d.copy(_b)); } }
   }
@@ -96,7 +96,7 @@ export class Silah {
     this.tekillik = { p: o.p.clone(), hedef: o.p.clone().addScaledVector(_a, u), t: 0, R: 34 * B, B }; G.ses.cal('tekillikAt'); G.ist.tekillik = (G.ist.tekillik || 0) + 1; return true;
   }
   tekillikGuncelle(dt) {
-    const k = this.tekillik; G.hat.u.uMercek.value.w = 0; G.cizim.bukum.f = 0; if (!k) return; k.t += dt; const T = 3.1;
+    const k = this.tekillik; G.hat.u.uMercek.value.w = 0; G.cizim.bukum.f = 0; if (!k) { const A = G.anafor; if (A && A.f > 0.02 && A.p.z < 6) { const s = G.ekrana(A.p, _a), d = Math.max(4, A.p.distanceTo(G.kamera.position)); if (s.z < 1) G.hat.u.uMercek.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5, (A.R * A.f) / (d * Math.tan((G.kamera.fov * Math.PI) / 360) * 2), A.f * clamp((6 - A.p.z) / 8)); } return; } k.t += dt; const T = 3.1;
     if (k.t < 0.45) { k.p.lerpVectors(G.oyuncu.p, k.hedef, 1 - Math.pow(1 - k.t / 0.45, 2)); G.efekt.top(k.p, 0.9, [2.5, 1.4, 0.5], 0); return; }
     if (!k.acik) { k.acik = true; G.ses.cal('tekillik', 0, k.p); G.hat.sok(k.p, 0.5); } const f = clamp((k.t - 0.45) / 0.5) * (k.t > T - 0.35 ? clamp((T - k.t) / 0.35) : 1);
     const s = G.ekrana(k.p, _a); const d = k.p.distanceTo(G.kamera.position); G.hat.u.uMercek.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5, (5.2 * k.B * f) / (d * Math.tan((G.kamera.fov * Math.PI) / 360) * 2), f); G.sarsinti = Math.max(G.sarsinti, 0.3 * f);

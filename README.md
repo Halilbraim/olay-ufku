@@ -13,6 +13,10 @@ Tarayıcıda çalışan 3B uzay oyunu. Dört sektör boyunca asteroitleri, düş
 | ![Başlık ekranı](belge/baslik.jpg) | ![Öğütücü](belge/ogutucu.jpg) |
 | ![Kırılan asteroitler](belge/kirilma.jpg) | ![Tekillik bombası](belge/tekillik.jpg) |
 
+## Her koşu farklı
+
+Her sektörde iki kez yol ayrımı çıkar: karşına gelen kapılardan hangisinin içinden uçarsan o yola girersin. Sekiz yol var, her birinin tehlikesi ve ödülü başka (kristal, hurda, skor, bomba enerjisi). Yol boyunca gelen karşılaşmalar 17 türden seçilir. Arada sürprizler olur: korunmayı bekleyen konvoy, buz kuyruklu yıldızı, altın göktaşı ve peşindeki Kızıl As.
+
 ## Kontroller
 
 | Tuş | İş |
@@ -44,7 +48,7 @@ Hazır model, doku, müzik ya da ses dosyası yoktur; hepsi kodla üretilir.
 npm install
 npm run dev        # http://127.0.0.1:5197
 npm run build      # dist/index.html
-npm test           # fizik, ses, akış, evrim, dokunma ve denge testleri (Chrome gerekir)
+npm test           # fizik, ses, akış, evrim, dokunma, denge ve rota testleri (Chrome gerekir)
 ```
 
 Modeller Blender 5.3 içinde Python ile üretilir (`blender/*.py`). Değiştirdikten sonra:

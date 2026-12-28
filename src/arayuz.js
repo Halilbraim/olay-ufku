@@ -2,6 +2,7 @@
 import { G } from './g.js';
 import { KARTLAR, HANGAR, GEMILER, fiyat } from './yukseltme.js';
 import { BOLUMLER } from './sahne.js';
+import { YOLLAR } from './rota.js';
 import { clamp, damp, rnd, v3 } from './yardimci.js';
 
 const $ = i => document.getElementById(i), nf = new Intl.NumberFormat('tr-TR'), say = n => nf.format(Math.round(n));
@@ -10,6 +11,7 @@ const pul = (n, max, yeni) => `<span class="pul">${Array.from({ length: max }, (
 const _a = v3(), _b = v3();
 const IPUCU = {
   hareket: ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ile süzül, fareyle nişan al', 'Parmağını sürükle, gemi seni izler'], ates: ['<kbd>Sol tık</kbd> basılı tut: ateş. Yeşil kristaller seni güçlendirir', 'Gemi kendiliğinden ateş eder. Yeşil kristalleri topla'],
+  yol: ['Bir kapı seç: hangisinin içinden geçersen yolun o olur', 'Bir kapı seç: içinden geçtiğin kapı yolun olur'],
   atil: ['<kbd>Boşluk</kbd> ile atıl: o an hiçbir şey sana dokunamaz', 'Ok düğmesi: atılırken hasar almazsın'], fuze: ['<kbd>Sağ tık</kbd> basılı tutup hedeflerin üstünden geç, sonra bırak', 'Füze düğmesini basılı tut, sonra bırak'], zaman: ['<kbd>Shift</kbd> zamanı büker: dünya yavaşlar, sen yavaşlamazsın', 'Kum saati: dünya yavaşlar, sen yavaşlamazsın'], bomba: ['Halka dolunca <kbd>E</kbd>: küçük bir kara delik fırlat', 'Halka dolunca kara delik düğmesine dokun'],
 };
 
@@ -68,6 +70,17 @@ export class Arayuz {
   uyar(b) { this.duyuru(b, '', 'kisa'); }
   bossUyari() { this.duyuru('BÜYÜK BİR ŞEY YAKLAŞIYOR', '', 'uyari'); }
   ipucu(k) { if (G.kayit.gorulen[k] >= 2 || G.test?.sessiz) return; G.kayit.gorulen[k] = (G.kayit.gorulen[k] || 0) + 1; const e = $('ipucu'); e.innerHTML = IPUCU[k][G.girdi.dokunmatik ? 1 : 0]; e.classList.add('ac'); clearTimeout(this.ipT); this.ipT = setTimeout(() => e.classList.remove('ac'), 6500); }
+  telsiz(ad, y, tur = '') { const e = $('telsiz'); e.querySelector('b').textContent = ad; const s = e.querySelector('p span'); e.className = 'ac ' + tur; clearInterval(this.tY); clearTimeout(this.tT); let i = 0; s.textContent = ''; this.tY = setInterval(() => { i += 2; s.textContent = y.slice(0, i); if (i >= y.length) clearInterval(this.tY); }, 28); this.tT = setTimeout(() => (e.className = tur), 2600 + y.length * 62); G.ses.cal('uyariKisa'); }
+  yolYaz(y) { const e = $('hYol'); e.textContent = y ? y.ad : ''; if (y) e.style.color = y.hex; }
+  // yol ayrımı: her kapının adı, ödülü ve tehlikesi ekranda sabit yerde durur, ince bir çizgi kapısına bağlar
+  ayrimCiz(A, x, W, H, f) {
+    const n = A.kapilar.length, gir = clamp((A.t - 0.25) * 2.5) * (A.secim ? clamp(1 - (G.rt - A.secT) * 3) : 1); if (gir <= 0) return; const F = clamp(W / 82, 12, 19), ar = Math.min(F * 16.5, (W * 0.94) / n), Y = H * (W < H ? 0.23 : 0.2); x.textAlign = 'center'; x.lineJoin = 'round';
+    A.kapilar.forEach((k, i) => { const y = YOLLAR[k.yol], od = A.odak === i, X = W / 2 + (i - (n - 1) / 2) * ar, b = F * (od ? 1.08 : 0.94); x.globalAlpha = gir * (od ? 1 : 0.62);
+      G.ekrana(_b.copy(k.p).add(_a.set(0, 4.6, 0)), _a); if (_a.z < 1) { const px = (_a.x * 0.5 + 0.5) * W, py = (0.5 - _a.y * 0.5) * H; if (py > Y + F * 3.6) { x.strokeStyle = y.hex; x.lineWidth = od ? 1.6 : 1; x.globalAlpha *= 0.6; x.beginPath(); x.moveTo(X, Y + F * 3.1); x.lineTo(X, Y + F * 3.5); x.lineTo(px, py); x.stroke(); x.globalAlpha = gir * (od ? 1 : 0.62); } }
+      const yaz = (t, dy, font, renk) => { x.font = font; x.strokeStyle = 'rgba(0,0,0,.7)'; x.lineWidth = 4; x.strokeText(t, X, Y + dy); x.fillStyle = renk; x.fillText(t, X, Y + dy); }; yaz(y.ad, 0, `400 ${b.toFixed(1)}px Krona`, y.hex); yaz(y.odul, F * 1.5, `500 ${(F * 0.95).toFixed(1)}px Chakra`, '#f6ecda');
+      for (let j = 0; j < 3; j++) { const cx = X + (j - 1) * F * 1.05, cy = Y + F * 2.45, r = F * 0.36; x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.closePath(); if (j < y.teh) { x.fillStyle = y.teh > 2 ? '#ff6f61' : y.teh > 1 ? '#ffb25e' : '#c5f04a'; x.fill(); } else { x.strokeStyle = 'rgba(246,236,218,.45)'; x.lineWidth = 1.2; x.stroke(); } } });
+    x.globalAlpha = 1;
+  }
   sayi(p, d, krit) { this.isabetT = 1; this.isabetK = krit; if (!G.ayar.sayilar || d < 1) return; for (const s of this.sayilar) if (s.t < 0.12 && s.p.distanceToSquared(p) < 9 && s.k === krit) { s.d += d; return; } if (this.sayilar.length > 44) this.sayilar.shift(); this.sayilar.push({ p: p.clone(), d, k: krit, t: 0, x: rnd(-14, 14) }); }
   yaziPatla(p, y, tur = '') { this.yazilar.push({ p: p.clone(), y, t: 0, r: tur === 'iyi' ? '#c5f04a' : tur === 'enerji' ? '#b99bff' : '#ffb25e' }); if (this.yazilar.length > 10) this.yazilar.shift(); }
 
@@ -89,6 +102,7 @@ export class Arayuz {
     for (const h of G.hedefler) {
       if (h.olu || h.vurulmaz || h.p.z > 2 || h.p.z < -260) continue; G.ekrana(h.p, _a); if (_a.z > 1) continue; px(_a, f); const r = boy(h.p, h.r);
       if (h.v && h.v.z > 8 && !h.boss && h.temas > 0) { const T = -h.p.z / h.v.z; if (T < 1.35 && T > 0.05) { const X = h.p.x + h.v.x * T - o.p.x, Y = h.p.y + h.v.y * T - o.p.y; if (Math.hypot(X, Y) < h.r + 2) { const k = 1 - T / 1.35, q = r + 10 + (1 - k) * 26; x.strokeStyle = `rgba(255,77,90,${0.35 + k * 0.6})`; x.lineWidth = 2 + k * 1.5; for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2; x.beginPath(); x.arc(f.x, f.y, q, a - 0.28, a + 0.28); x.stroke(); } } } }
+      if (h.unvan && h.evre !== 'kac') { const w = 104, y = f.y - r - 20; x.font = '400 12px Krona'; x.textAlign = 'center'; x.strokeStyle = 'rgba(0,0,0,.7)'; x.lineWidth = 3; x.strokeText(h.unvan, f.x, y - 7); x.fillStyle = '#ff6f61'; x.fillText(h.unvan, f.x, y - 7); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(f.x - w / 2, y, w, 4); x.fillStyle = h.kapali ? '#f6ecda' : '#ff5a5f'; x.fillRect(f.x - w / 2, y, w * clamp(h.hp / h.mhp), 4); continue; }
       if (!h.boss && h.mhp > 60 && h.hp < h.mhp && h.tur !== 'kaya' && G.t - (h.vurulma || -9) < 3) { const w = clamp(r * 1.6, 26, 90), y = f.y - r - 12; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(f.x - w / 2, y, w, 4); x.fillStyle = h.elit ? '#ffb25e' : '#ff5a5f'; x.fillRect(f.x - w / 2, y, w * clamp(h.hp / h.mhp), 4); }
       if (h.boss && !h.kapali && h.tur === 'parca' && h.hp < h.mhp && G.t - (h.vurulma || -9) < 2) { x.strokeStyle = 'rgba(255,178,94,.9)'; x.lineWidth = 3; x.beginPath(); x.arc(f.x, f.y, r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(h.hp / h.mhp)); x.stroke(); }
     }
@@ -97,7 +111,7 @@ export class Arayuz {
     // hasar sayıları
     x.textAlign = 'center'; for (let i = this.sayilar.length - 1; i >= 0; i--) { const s = this.sayilar[i]; s.t += dt; if (s.t > 0.62) { this.sayilar.splice(i, 1); continue; } G.ekrana(s.p, _a); if (_a.z > 1) continue; px(_a, f); const k = s.t / 0.62; x.globalAlpha = 1 - k * k; x.font = `600 ${s.k ? 23 : 15}px Chakra`; x.fillStyle = s.k ? '#ffd05e' : '#f6ecda'; x.strokeStyle = 'rgba(0,0,0,.65)'; x.lineWidth = 3; const Y = f.y - 16 - k * 30; x.strokeText(Math.round(s.d), f.x + s.x, Y); x.fillText(Math.round(s.d), f.x + s.x, Y); }
     for (let i = this.yazilar.length - 1; i >= 0; i--) { const s = this.yazilar[i]; s.t += dt; if (s.t > 1.3) { this.yazilar.splice(i, 1); continue; } G.ekrana(s.p, _a); if (_a.z > 1) continue; px(_a, f); const k = s.t / 1.3; x.globalAlpha = 1 - k * k; x.font = '400 17px Krona'; x.fillStyle = s.r; x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 4; const X = clamp(f.x, 110, W - 110), Y = f.y - 30 - k * 46; x.strokeText(s.y, X, Y); x.fillText(s.y, X, Y); } x.globalAlpha = 1;
-    if (G.kip !== 'oyun' || o.olu) return;
+    if (G.kip !== 'oyun' || o.olu) return; if (G.ayrim) this.ayrimCiz(G.ayrim, x, W, H, f);
     // nişangâh: namlu doğrultusu ile hedef arasında iki halka
     G.ekrana(G.nisan, _a); px(_a, f); const hd = G.nisanHedef; this.isabetT = damp(this.isabetT, 0, 11, dt); this.nr = damp(this.nr || 17, hd ? 12 : 18, 16, dt); const R = this.nr + this.isabetT * 4, renk = hd ? '#ff6f61' : '#f6ecda'; const mx = (G.fare.x * 0.5 + 0.5) * W, my = (0.5 - G.fare.y * 0.5) * H;
     G.ekrana(_b.copy(o.p).lerp(G.nisan, 0.32), _a); const g = px(_a, {}); x.strokeStyle = 'rgba(246,236,218,.38)'; x.lineWidth = 1.5; x.beginPath(); x.arc(g.x, g.y, 6, 0, 7); x.stroke();

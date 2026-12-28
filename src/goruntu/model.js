@@ -1,11 +1,12 @@
 // Modeller: Blender çıktısını okur, kayaları üretir ve her şeyi örneklemeyle (instancing) çizer.
 // Aynı modelden 200 tane bile olsa tek çizim çağrısı yapılır.
 import * as THREE from 'three';
-import { LISTE, VERI } from '../modeller.gen.js';
-import { fbm, gurultu, tohumlu, clamp, smooth } from '../yardimci.js';
+import { LISTE, VERI, MAFSAL } from '../modeller.gen.js';
+import { fbm, gurultu, tohumlu, clamp, smooth, TAU } from '../yardimci.js';
 import { kayaKir, gemiAyir } from './kirik.js';
 
 const _m = new THREE.Matrix4(), _s = new THREE.Vector3(1, 1, 1), _q = new THREE.Quaternion();
+const GEMI = /^(gemi\d|g\d?_|namlu|as_|mekik|yol_)/; // oyuncu gemisinin parçaları
 export const BOS_FX = [0, 0, 1, 0]; // parlama, hasar, ışıma, sıcaklık
 
 function panelDokusu(n = 512) { // döşenebilir gövde panelleri: RG normal, B kir/ton, A pürüz
@@ -61,6 +62,26 @@ function pulDokusu(n = 512, K = 13) { // sürüngen derisi: üst üste binen, uc
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; d[i * 4] = clamp(128 - (g(x + 1, y) - g(x - 1, y)) * 420, 0, 255); d[i * 4 + 1] = clamp(128 - (g(x, y + 1) - g(x, y - 1)) * 420, 0, 255); d[i * 4 + 2] = clamp(100 + kim[i] * 26 + (h[i] - 0.45) * 150, 0, 255); d[i * 4 + 3] = clamp(118 - kim[i] * 30 + (h[i] < 0.3 ? 40 : 0), 0, 255); }
   return doku(d, n);
 }
+// Oyuncu gemisi sacı: u gövde boyunca uzanır. İnce ek yerleri, perçin dizileri, kapaklar ve akış yönünde hafif is
+function sacDokusu(n = 512) {
+  const r = tohumlu(7), h = new Float32Array(n * n).fill(0.6), ton = new Float32Array(n * n), pz = new Float32Array(n * n), P = [];
+  const bol = (x, y, w, hh, d) => { if (d > 0 && (w > 118 || hh > 58)) { if (w / 118 > hh / 58) { const k = Math.round(w * (0.3 + r() * 0.4)); bol(x, y, k, hh, d - 1); bol(x + k, y, w - k, hh, d - 1); } else { const k = Math.round(hh * (0.3 + r() * 0.4)); bol(x, y, w, k, d - 1); bol(x, y + k, w, hh - k, d - 1); } } else P.push([x, y, w, hh]); };
+  bol(0, 0, n, n, 12);
+  for (const [x, y, w, hh] of P) {
+    const t = r() * 2 - 1, p = r(), per = r() < 0.55, tip = r(), koy = (i, j, f) => { h[((y + j) % n) * n + ((x + i) % n)] = f; };
+    for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { const k = ((y + j) % n) * n + ((x + i) % n), e = Math.min(i, j); ton[k] = t; pz[k] = p; if (e < 1) h[k] = 0.1; else if (per && ((j === 4 || j === hh - 4) && i % 7 === 3 || (i === 4 || i === w - 4) && j % 7 === 3)) h[k] = 0.95; }
+    if (w > 44 && hh > 26 && tip < 0.62) { // kapak, ızgara ya da oluk
+      const kw = Math.round(w * (0.25 + r() * 0.3)), kh = Math.round(hh * (0.3 + r() * 0.25)), kx = Math.round((w - kw) * (0.2 + r() * 0.6)), ky = Math.round((hh - kh) * (0.3 + r() * 0.4));
+      for (let j = 0; j <= kh; j++) for (let i = 0; i <= kw; i++) { const e = Math.min(i, j, kw - i, kh - j); if (tip < 0.3) { if (e === 0) koy(kx + i, ky + j, 0.15); else if (e === 3 && (i % 6 === 3 || j % 6 === 3)) koy(kx + i, ky + j, 0.9); } else if (tip < 0.48) { if (e > 0 && i % 5 < 2) koy(kx + i, ky + j, 0.12); } else if (j === 0 || j === kh) koy(kx + i, ky + j, 0.2); }
+    }
+  }
+  const d = new Uint8Array(n * n * 4), T = TAU / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, a = h[y * n + ((x + 1) % n)] - h[y * n + ((x + n - 1) % n)], b = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x];
+    const ca = Math.cos(x * T), sa = Math.sin(x * T), cb = Math.cos(y * T), sb = Math.sin(y * T), is = gurultu(ca * 0.9, sa * 0.9 + cb * 9, sb * 9) + 0.6 * gurultu(ca * 2.2 + 4, sa * 2.2 + cb * 24, sb * 24), leke = gurultu(ca * 3, sa * 3 + cb * 3, sb * 3);
+    d[i * 4] = 128 - a * 74; d[i * 4 + 1] = 128 - b * 74; d[i * 4 + 2] = clamp(132 + ton[i] * 11 + is * 26 + leke * 16 - (h[i] < 0.2 ? 62 : 0), 0, 255); d[i * 4 + 3] = clamp(128 + (pz[i] - 0.5) * 50 + is * 60, 0, 255);
+  }
+  return doku(d, n);
+}
 function doku(d, n) { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }
 
 // --- kaya geometrisi: küre + gürültü + krater
@@ -105,7 +126,7 @@ function kristalGeo() { // altıgen iki uçlu kristal
 export class Cizim {
   constructor(sahne) {
     this.sahne = sahne; this.kume = new Map(); this.geo = new Map(); this.parcalar = new Map(); this.malz = new Map(); this.bukum = { f: 0, p: new THREE.Vector3(), R: 1 };
-    this.panel = panelDokusu(); this.kayaT = kayaDokusu(); this.pul = pulDokusu();
+    this.panel = panelDokusu(); this.kayaT = kayaDokusu(); this.pul = pulDokusu(); this.sac = sacDokusu();
     this.ort = { uKenar: { value: new THREE.Vector3(0.3, 0.4, 0.6) }, uSisR: { value: new THREE.Vector3(0.02, 0.02, 0.04) }, uKA: { value: new THREE.Vector3(0.3, 0.25, 0.2) }, uKB: { value: new THREE.Vector3(0.1, 0.1, 0.1) }, uBuz: { value: 0 }, uZ: { value: 0 }, uPanel: { value: this.panel }, uKaya: { value: this.kayaT } };
   }
 
@@ -127,10 +148,11 @@ export class Cizim {
       this.geo.set(ad, g);
     }
     const K = { hurda1: 130, hurda2: 130, hurda3: 130, hurda4: 130, kale_plaka: 48, ogutucu_cene: 4, ogutucu_ust: 8, ogutucu_alt: 8, sinek: 60, mizrak: 24, diken: 40, kale: 12, nisanci: 14, tasiyici: 3, taret: 26, fuze: 48, dron: 8, namlu: 8, konteyner: 12, kapi_dugum: 16, gecit: 10, lev_segman: 30, lev_kemik: 30, lev_diken: 60, lev_pul: 90, lev_yele: 14, lev_yuzgecL: 5, lev_yuzgecR: 5, goz_plaka: 20, goz_halka: 6, enkaz1: 10, enkaz2: 14, enkaz3: 10 };
+    for (const a of Object.keys(MAFSAL)) K[a] = 3; Object.assign(K, { yol_halka: 6, yol_pence: 24, mekik: 4, mekik_canak: 4, as_govde: 2, g_yaprak: 120, g_turbin: 8, g_pervane: 6, g_yanma: 6, g_lamba: 4, g_kanatcik: 12, g_kor: 4 });
     const D = { amiral: 0.07, ogutucu: 0.12, goz_kure: 0.16, goz_halka: 0.16, tasiyici: 0.16, enkaz1: 0.13, enkaz2: 0.13, enkaz3: 0.13 };
-    for (const [ad] of LISTE) this.ekle(ad, this.geo.get(ad), K[ad] || 3, /^lev_/.test(ad) ? 0.21 : D[ad] || 0.3, /^lev_/.test(ad) ? 'deri' : false);
-    const P = { sinek: 4, mizrak: 5, kale: 7, nisanci: 5, tasiyici: 9, taret: 4, konteyner: 5, kapi_dugum: 5, diken: 5, enkaz1: 8, enkaz2: 5, enkaz3: 8, ogutucu_ust: 4, ogutucu_alt: 5, ogutucu: 14, goz_halka: 6, goz_kure: 9, gemi1: 8, gemi2: 7, gemi3: 8, amiral: 16, goz_plaka: 3 };
-    for (const [ad, k] of Object.entries(P)) if (this.geo.has(ad)) this.parcaEkle(ad, gemiAyir(this.geo.get(ad), k), { sinek: 26, mizrak: 12, diken: 14, goz_plaka: 10 }[ad] || 6, D[ad] || 0.3, false);
+    for (const [ad] of LISTE) this.ekle(ad, this.geo.get(ad), K[ad] || 3, /^lev_/.test(ad) ? 0.21 : GEMI.test(ad) ? 0.42 : D[ad] || 0.3, /^lev_/.test(ad) ? 'deri' : GEMI.test(ad) ? 'gemi' : false);
+    const P = { sinek: 4, mizrak: 5, kale: 7, nisanci: 5, tasiyici: 9, taret: 4, konteyner: 5, kapi_dugum: 5, diken: 5, enkaz1: 8, enkaz2: 5, enkaz3: 8, ogutucu_ust: 4, ogutucu_alt: 5, ogutucu: 14, goz_halka: 6, goz_kure: 9, gemi1: 9, gemi2: 8, gemi3: 9, as_govde: 8, mekik: 9, amiral: 16, goz_plaka: 3 };
+    for (const [ad, k] of Object.entries(P)) if (this.geo.has(ad)) this.parcaEkle(ad, gemiAyir(this.geo.get(ad), k), { sinek: 26, mizrak: 12, diken: 14, goz_plaka: 10 }[ad] || 6, GEMI.test(ad) ? 0.42 : D[ad] || 0.3, GEMI.test(ad) ? 'gemi' : false);
     for (let i = 0; i < 5; i++) { const kg = kayaGeo(i + 1, 11); this.ekle('kaya' + i, kg, 70, 0.42, true); this.parcaEkle('kaya' + i, kayaKir(kg, kg.userData.boy, 8, i + 1), 22, 0.42, true); await 0; this.ekle('uzakkaya' + i, kayaGeo(i + 1, 5), 90, 0.42, true); }
     this.ekle('parca', kayaGeo(9, 2, 0.3), 420, 0.6, true);
     this.ekle('kristal', kristalGeo(), 520, 0.3, false);
@@ -142,7 +164,7 @@ export class Cizim {
     const g = geo.clone(), fx = new THREE.InstancedBufferAttribute(new Float32Array(kap * 4), 4).setUsage(THREE.DynamicDrawUsage), tn = new THREE.InstancedBufferAttribute(new Float32Array(kap * 3), 3).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('iFx', fx); g.setAttribute('iTon', tn);
     const m = new THREE.InstancedMesh(g, this.malzeme(det, kaya), kap);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.visible = false; m.castShadow = !/uzak|parca|kristal/.test(ad); m.receiveShadow = true;
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.visible = false; m.castShadow = !/uzak|parca|kristal|^g_/.test(ad); m.receiveShadow = true;
     this.sahne.add(m); this.kume.set(ad, { m, fx: fx.array, tn: tn.array, mt: m.instanceMatrix.array, afx: fx, atn: tn, kap, n: 0 });
   }
 
@@ -150,18 +172,20 @@ export class Cizim {
     const an = det + '|' + tur, kaya = tur === true; if (this.malz.has(an)) return this.malz.get(an);
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1 }); this.malz.set(an, m);
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, this.ort, { uDet: { value: det } }, tur === 'deri' ? { uPanel: { value: this.pul } } : {});
+      Object.assign(s.uniforms, this.ort, { uDet: { value: det } }, tur === 'deri' ? { uPanel: { value: this.pul } } : tur === 'gemi' ? { uPanel: { value: this.sac } } : {});
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         attribute vec4 aRenk,aMat,iFx; attribute vec3 iTon; varying vec4 vR,vM,vFx; varying vec3 vTon,vOP,vON,vWP;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
         vR=aRenk; vM=aMat; vFx=iFx; vTon=iTon; vOP=position${kaya ? '*pow(max(length(instanceMatrix[0].xyz),.6),.72)' : ''}; vON=normal; vWP=(instanceMatrix*vec4(position,1.)).xyz;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        ${kaya ? '#define KAYA' : ''}
+        ${kaya ? '#define KAYA' : tur === 'gemi' ? '#define GEMI' : ''}
         varying vec4 vR,vM,vFx; varying vec3 vTon,vOP,vON,vWP; uniform vec3 uKenar,uSisR,uKA,uKB; uniform float uDet,uBuz,uZ; uniform sampler2D uPanel,uKaya; vec4 gDet; vec3 gPert;`)
         .replace('#include <color_fragment>', `
         vec3 bl=pow(abs(vON),vec3(5.)); bl/=bl.x+bl.y+bl.z;
         #ifdef KAYA
           vec4 dx=texture2D(uKaya,vOP.zy*uDet),dy=texture2D(uKaya,vOP.xz*uDet),dz=texture2D(uKaya,vOP.xy*uDet);
+        #elif defined(GEMI)
+          vec4 dx=texture2D(uPanel,vOP.zy*uDet),dy=texture2D(uPanel,vOP.zx*uDet).yxzw,dz=texture2D(uPanel,vOP.xy*uDet);
         #else
           vec4 dx=texture2D(uPanel,vOP.zy*uDet),dy=texture2D(uPanel,vOP.xz*uDet),dz=texture2D(uPanel,vOP.xy*uDet);
         #endif
@@ -214,7 +238,7 @@ export class Cizim {
       s.fragmentShader = s.fragmentShader.replace('void main() {', `varying mat3 vN2W; vec3 gN2W(vec3 n){ return normalize(vN2W*n); }\nvoid main() {`);
       s.vertexShader = s.vertexShader.replace('void main() {', `varying mat3 vN2W;\nvoid main() { vN2W=mat3(instanceMatrix[0].xyz/max(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),1e-6),instanceMatrix[1].xyz/max(dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),1e-6),instanceMatrix[2].xyz/max(dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz),1e-6));`);
     };
-    m.customProgramCacheKey = () => 'ou' + (kaya ? 1 : 0);
+    m.customProgramCacheKey = () => 'ou' + (kaya ? 1 : tur === 'gemi' ? 2 : 0);
     return m;
   }
 

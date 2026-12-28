@@ -2,11 +2,11 @@
 import puppeteer from 'puppeteer-core';
 export const ADRES = process.env.ADRES || 'http://127.0.0.1:5197/';
 export async function ac({ en = 1600, boy = 900, adres = ADRES } = {}) {
-  const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, defaultViewport: { width: en, height: boy }, args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+  const b = await puppeteer.launch({ protocolTimeout: 600000, executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, defaultViewport: { width: en, height: boy }, args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
   const p = await b.newPage(); const hata = [];
   p.on('pageerror', e => hata.push('SAYFA: ' + e.message)); p.on('console', m => { if (['error', 'warn'].includes(m.type())) hata.push(m.type() + ': ' + m.text().slice(0, 1500)); });
   await p.goto(adres, { waitUntil: 'domcontentloaded' });
-  try { await p.waitForFunction('window.OYUN?.hazir || window.OYUN?.hata?.length', { timeout: 25000 }); } catch (e) { hata.push('ZAMAN AŞIMI: ' + e.message); }
+  try { await p.waitForFunction('window.OYUN?.hazir || window.OYUN?.hata?.length', { timeout: 90000 }); } catch (e) { hata.push('ZAMAN AŞIMI: ' + e.message); }
   return { b, p, hata };
 }
 // Oyunu oynayan basit bot: mermiden kaçar, kristale gider, en yakın hedefe ateş eder.

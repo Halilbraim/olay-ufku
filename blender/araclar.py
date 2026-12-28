@@ -15,17 +15,21 @@ MALZEME = {
     'cam':    ((0.02, 0.035, 0.05), 0.9, 0.06, 0.0, 0),
     'vurgu':  ((0.95, 0.38, 0.08), 0.15, 0.40, 0.0, 0),
     'kizil':  ((0.36, 0.045, 0.05), 0.45, 0.40, 0.0, 0),
+    'al':     ((0.66, 0.010, 0.024), 0.06, 0.30, 0.0, 0),
     'pas':    ((0.30, 0.17, 0.10), 0.35, 0.75, 0.0, 0),
     'sari':   ((0.78, 0.52, 0.08), 0.2, 0.5, 0.0, 0),
     'buz':    ((0.45, 0.66, 0.78), 0.1, 0.22, 0.0, 0),
     'dis':    ((0.80, 0.86, 0.84), 0.0, 0.22, 0.0, 0),
     'et':     ((0.30, 0.05, 0.09), 0.0, 0.30, 0.0, 0),
+    'kenar':  ((0.95, 0.94, 0.91), 0.35, 0.34, 0.0, 0),   # boyası aşınmış plaka kenarı
+    'kenar2': ((0.30, 0.32, 0.36), 0.55, 0.36, 0.0, 0),
     'isik':   ((1.0, 1.0, 1.0), 0.0, 0.5, 1.0, 1),
     'isik2':  ((1.0, 1.0, 1.0), 0.0, 0.5, 0.45, 1),
 }
 
 
 MODELLER = {}  # ad -> (grup, üretici)
+MAFSAL = {}    # hareketli parça -> dönme noktası ve ekseni (oyun eksenlerinde)
 
 
 def model(grup):
@@ -39,6 +43,11 @@ class Model:
     def __init__(self, ad):
         self.ad = ad
         self.parcalar = []
+        self.yon = 1           # -1: bütün parça x'te aynalanır (sol eş)
+        self.mafsal = None     # hareketli parçanın dönme noktası (gemi eksenlerinde); dışa aktarırken başlangıç noktası olur
+        self.eksen = None
+        self.asinma = False    # pah yüzleri çıplak metal görünsün
+        self.boya = {}         # malzeme değiştirme (aynı kalıptan başka renkte gemi)
 
     # ---- çekirdek: bmesh -> nesne (pah kırma + ayna)
     def ekle(self, bm, mat, pah=0.0, seg=1, ayna=False, matfn=None, aci=32, yumusak=34):
@@ -52,19 +61,29 @@ class Model:
     def _yap(self, bm, mat, pah, seg, matfn, aci, yumusak):
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces) if len(bm.faces) else None
-        adlar = [mat] if isinstance(mat, str) else list(mat)
+        adlar = [self.boya.get(a, a) for a in ([mat] if isinstance(mat, str) else mat)]
         bm.normal_update()
         if matfn:
             for f in bm.faces:
-                m = matfn(f.calc_center_median(), f.normal)
+                m = matfn(f.calc_center_median(), f.normal); m = self.boya.get(m, m)
                 if m not in adlar:
                     adlar.append(m)
                 f.material_index = adlar.index(m)
         if pah > 0:
             kenar = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(aci)]
             if kenar:
-                bmesh.ops.bevel(bm, geom=kenar, offset=pah, offset_type='OFFSET', segments=seg,
-                                profile=0.5, affect='EDGES', clamp_overlap=True, material=-1)
+                yeni = bmesh.ops.bevel(bm, geom=kenar, offset=pah, offset_type='OFFSET', segments=seg,
+                                       profile=0.5, affect='EDGES', clamp_overlap=True, material=-1)['faces']
+                if self.asinma and not self.boya:
+                    for f in yeni:
+                        k = {'beyaz': 'kenar', 'vurgu': 'kenar', 'gri': 'kenar', 'koyu': 'kenar2', 'kizil': 'kenar2', 'siyah': 'kenar2'}.get(adlar[f.material_index])
+                        if k:
+                            if k not in adlar:
+                                adlar.append(k)
+                            f.material_index = adlar.index(k)
+        if self.yon < 0:
+            bmesh.ops.transform(bm, matrix=Matrix.Scale(-1, 4, (1, 0, 0)), verts=bm.verts)
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)
         bm.normal_update()
         for f in bm.faces:
             f.smooth = True
@@ -87,6 +106,13 @@ class Model:
             bpy.ops.object.join()
         ob = self.parcalar[0]
         ob.name = self.ad
+        if self.mafsal:
+            m = Vector(self.mafsal); m.x *= self.yon
+            ob.data.transform(Matrix.Translation(-m)); ob.data.update()
+            MAFSAL[self.ad] = {'p': [round(q, 4) for q in (m.x, m.z, -m.y)]}
+            if self.eksen:
+                e = Vector(self.eksen).normalized(); e.x *= self.yon
+                MAFSAL[self.ad]['e'] = [round(q, 4) for q in (e.x, e.z, -e.y)]
         return ob
 
     # ---- hazır biçimler
@@ -102,7 +128,7 @@ class Model:
         donustur(bm, yer, don)
         self.ekle(bm, mat, pah, seg, ayna)
 
-    def govde(self, kesit, n=20, mat='beyaz', matfn=None, pah=0, us=2.6, ayna=False, yer=(0, 0, 0), don=(0, 0, 0), yumusak=40):
+    def govde(self, kesit, n=20, mat='beyaz', matfn=None, pah=0, us=2.6, ayna=False, yer=(0, 0, 0), don=(0, 0, 0), yumusak=40, kapak=(True, True), bicim=None):
         """kesit: [(y, yarıEn, yarıBoy, zMerkez[, üs])] -> süperelips kesitlerden gövde"""
         bm = bmesh.new()
         halkalar = []
@@ -121,9 +147,42 @@ class Model:
             for i in range(n):
                 j = (i + 1) % n
                 bm.faces.new((a[i], a[j], b[j], b[i]))
-        bm.faces.new(halkalar[0]); bm.faces.new(list(reversed(halkalar[-1])))
+        if kapak[0]: bm.faces.new(halkalar[0])
+        if kapak[1]: bm.faces.new(list(reversed(halkalar[-1])))
+        if bicim:
+            for v in bm.verts: v.co = bicim(v.co)
         donustur(bm, yer, don)
         self.ekle(bm, mat, pah, 1, ayna, matfn, yumusak=yumusak)
+
+    def plaka(self, yz, u, v, kalin=0.028, mat='beyaz', pah=0.011, nu=6, nv=5, alt=0.03, ayna=False):
+        """bir yüzeye oturan zırh plakası. yz: Yuzey, u ve v: (başlangıç, son); uçlar öteki eksenin 0..1 işlevi olabilir (eğik kenar)"""
+        al = lambda q, t: q(t) if callable(q) else q
+        bm = bmesh.new(); ust, dip = [], []
+        for i in range(nu + 1):
+            a, b = [], []
+            for j in range(nv + 1):
+                s, t = i / nu, j / nv
+                uu = al(u[0], t) + (al(u[1], t) - al(u[0], t)) * s; vv = al(v[0], s) + (al(v[1], s) - al(v[0], s)) * t
+                p, n = yz.nokta(uu, vv), yz.normal(uu, vv)
+                a.append(bm.verts.new(p + n * kalin)); b.append(bm.verts.new(p - n * alt))
+            ust.append(a); dip.append(b)
+        for i in range(nu):
+            for j in range(nv):
+                bm.faces.new((ust[i][j], ust[i + 1][j], ust[i + 1][j + 1], ust[i][j + 1])); bm.faces.new((dip[i][j], dip[i][j + 1], dip[i + 1][j + 1], dip[i + 1][j]))
+        for i in range(nu):
+            bm.faces.new((ust[i][0], dip[i][0], dip[i + 1][0], ust[i + 1][0])); bm.faces.new((ust[i][nv], ust[i + 1][nv], dip[i + 1][nv], dip[i][nv]))
+        for j in range(nv):
+            bm.faces.new((ust[0][j], ust[0][j + 1], dip[0][j + 1], dip[0][j])); bm.faces.new((ust[nu][j], dip[nu][j], dip[nu][j + 1], ust[nu][j + 1]))
+        self.ekle(bm, mat, pah, 1, ayna, aci=50, yumusak=38)
+
+    def kanat(self, kn, mat='beyaz', matfn=None, ayna=False, pah=0.0):
+        """Kanat yüzeyinden kapalı katı"""
+        bm = bmesh.new(); hal = [[bm.verts.new(p) for p in kn.cevre(i)] for i in range(len(kn.kesit))]
+        for a, b in zip(hal, hal[1:]):
+            for i in range(len(a)):
+                j = (i + 1) % len(a); bm.faces.new((a[i], a[j], b[j], b[i]))
+        bm.faces.new(hal[0]); bm.faces.new(list(reversed(hal[-1])))
+        self.ekle(bm, mat, pah, 1, ayna, matfn, yumusak=30)
 
     def levha(self, nokta, kalin, mat='beyaz', yer=(0, 0, 0), don=(0, 0, 0), pah=0.03, ayna=False, duzlem='xy', uc=None, matfn=None):
         """çokgen levha. uc(x,y)->kalınlık çarpanı (kanat ucu incelsin diye)"""
@@ -222,9 +281,70 @@ class Model:
                 self.kutu((sz, sy, sx), (z, py, px), mat=m, pah=0.012, ayna=ayna)
 
 
+def matris(yer, don):
+    return Matrix.Translation(Vector(yer)) @ (Matrix.Rotation(math.radians(don[2]), 4, 'Z') @ Matrix.Rotation(math.radians(don[1]), 4, 'Y') @ Matrix.Rotation(math.radians(don[0]), 4, 'X'))
+
+
 def donustur(bm, yer, don):
-    m = Matrix.Translation(Vector(yer)) @ (Matrix.Rotation(math.radians(don[2]), 4, 'Z') @ Matrix.Rotation(math.radians(don[1]), 4, 'Y') @ Matrix.Rotation(math.radians(don[0]), 4, 'X'))
-    bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
+    bmesh.ops.transform(bm, matrix=matris(yer, don), verts=bm.verts)
+
+
+def yumusat(xs, ys, x):
+    """tekdüze kübik aradeğerleme (Fritsch-Carlson): kesitler arasında taşma yapmadan yumuşak geçer"""
+    n = len(xs)
+    if n == 2: return ys[0] + (ys[1] - ys[0]) * (x - xs[0]) / (xs[1] - xs[0])
+    h = [xs[i + 1] - xs[i] for i in range(n - 1)]; d = [(ys[i + 1] - ys[i]) / h[i] for i in range(n - 1)]
+    m = [d[0]] + [0 if d[i - 1] * d[i] <= 0 else 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) for i in range(1, n - 1)] + [d[-1]]
+    i = 0
+    while i < n - 2 and (x - xs[i + 1]) * (xs[1] - xs[0]) > 0: i += 1
+    t = (x - xs[i]) / h[i]; t2, t3 = t * t, t * t * t
+    return ys[i] * (2 * t3 - 3 * t2 + 1) + h[i] * m[i] * (t3 - 2 * t2 + t) + ys[i + 1] * (3 * t2 - 2 * t3) + h[i] * m[i + 1] * (t3 - t2)
+
+
+class Yuzey:
+    """süperelips kesitli gövdenin sürekli yüzeyi. u = y (boy), v = açı (derece; 0 sağ, 90 üst, -90 alt)"""
+    def __init__(self, kesit, yer=(0, 0, 0), us=2.6):
+        self.k = [tuple(k) + ((us,) if len(k) < 5 else ()) for k in kesit]; self.yer = Vector(yer); self.xs = [k[0] for k in self.k]
+
+    def ara(self, y):
+        return [yumusat(self.xs, [k[q] for k in self.k], y) for q in range(1, 5)]
+
+    def sik(self, n):  # govde() için sıklaştırılmış kesitler
+        a, b = self.xs[0], self.xs[-1]
+        return [(a + (b - a) * i / n, *self.ara(a + (b - a) * i / n)) for i in range(n + 1)]
+
+    def nokta(self, y, v):
+        w, h, z, p = self.ara(y); a = math.radians(v); c, s = math.cos(a), math.sin(a)
+        # açı gerçek yön olsun diye ışın-süperelips kesişimi
+        r = (abs(c / w) ** p + abs(s / h) ** p) ** (-1 / p)
+        return Vector((c * r, y, z + s * r)) + self.yer
+
+    def normal(self, y, v):
+        a, b = self.nokta(y + .01, v) - self.nokta(y - .01, v), self.nokta(y, v + .6) - self.nokta(y, v - .6)
+        n = b.cross(a).normalized(); return n if n.dot(self.nokta(y, v) - self.yer - Vector((0, y, self.ara(y)[2]))) > 0 else -n
+
+
+class Kanat:
+    """kanat profili. kesit: [(x, z, ön kenar y, arka kenar y, kalınlık)]; u = açıklık (0..1), v = veter (0 ön .. 1 arka)"""
+    def __init__(self, kesit, yer=(0, 0, 0), don=(0, 0, 0), kn=8, arka=0.10, yuz=1):
+        self.kesit = kesit; self.M = matris(yer, don); self.kn = kn; self.arka = arka; self.yuz = yuz
+
+    def kal(self, v):  # NACA benzeri kalınlık dağılımı, arka kenar küt biter
+        v = max(0, min(1, v)); return (2.969 * math.sqrt(v) - 1.26 * v - 3.516 * v ** 2 + 2.843 * v ** 3 - 1.015 * v ** 4) * (1 - self.arka) + self.arka * min(1, v * 6)
+
+    def cevre(self, i):
+        x, z, a, b, t = self.kesit[i]; vs = [(1 - math.cos(math.pi * q / self.kn)) / 2 for q in range(self.kn + 1)]
+        ust = [self.M @ Vector((x, a + (b - a) * v, z + self.kal(v) * t / 2)) for v in vs]
+        alt = [self.M @ Vector((x, a + (b - a) * v, z - self.kal(v) * t / 2)) for v in reversed(vs[1:])]
+        return ust + alt
+
+    def nokta(self, u, v):
+        s = max(0, min(.99999, u)) * (len(self.kesit) - 1); i = int(s); f = s - i; k = [p + (q - p) * f for p, q in zip(self.kesit[i], self.kesit[i + 1])]
+        return self.M @ Vector((k[0], k[2] + (k[3] - k[2]) * v, k[1] + self.yuz * self.kal(v) * k[4] / 2))
+
+    def normal(self, u, v):
+        a, b = self.nokta(u + .01, v) - self.nokta(u - .01, v), self.nokta(u, min(1, v + .02)) - self.nokta(u, max(0, v - .02))
+        n = a.cross(b).normalized(); return n if n.dot(self.M.to_3x3() @ Vector((0, 0, self.yuz))) > 0 else -n
 
 
 def dogrusal(c):

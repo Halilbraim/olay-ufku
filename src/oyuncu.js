@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G } from './g.js';
 import { GEMILER } from './yukseltme.js';
+import { Iskelet } from './iskelet.js';
 import { clamp, damp, rnd, v3, TAU, lerp } from './yardimci.js';
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _a = v3(), _b = v3(), _c = v3(), _q = new THREE.Quaternion();
@@ -20,7 +21,7 @@ export class Oyuncu {
           float s=uG*(f*1.1+h*f*.7)+(dl*1.7+ic*1.6)*(.35+h*1.5); gl_FragColor=vec4(uR*s,1.); }`,
     }));
     this.kabuk.scale.set(4.6, 2.5, 4.6); this.kabuk.renderOrder = 45; this.kabuk.frustumCulled = false; sahne.add(this.kabuk);
-    this.isik = new THREE.PointLight(0x66ddff, 0, 26, 1.8); sahne.add(this.isik);
+    this.isik = new THREE.PointLight(0x66ddff, 0, 26, 1.8); sahne.add(this.isik); this.iskelet = new Iskelet();
     this.sifirla();
   }
 
@@ -30,7 +31,7 @@ export class Oyuncu {
   sifirla() {
     this.tur = G.kayit?.gemi || 'gemi1'; this.p.set(0, -1, 0); this.v.set(0, 0, 0); this.yaw = this.pitch = this.roll = 0;
     this.hp = G.don?.S.hp || 100; this.sh = G.don?.S.sh || 50; this.shBekle = 0; this.atil = 0; this.atilBekle = 0; this.dokunulmaz = 0; this.zaman = G.don?.S.zamanMax || 2.6; this.zamanAcik = false; this.zamanYorgun = false; this.kutle = 0; this.vurus = 9; this.olu = false; this.donus = 0; this.dirildi = false; this.geri = 0; this.dis = v3(); this.yalpa = { ax: 0, ay: 0, x: 0, y: 0 };
-    for (const z of this.izler) G.efekt?.izBirak(z); this.izler = [];
+    for (const z of this.izler) G.efekt?.izBirak(z); this.izler = []; this.iskelet?.sifirla();
   }
 
   // dt: oyuncunun kendi zamanı (zaman genleşmesinde dünyadan hızlı akar)
@@ -86,6 +87,7 @@ export class Oyuncu {
   savur(p, g) { _a.set(this.p.x - p.x, this.p.y - p.y, 0); if (_a.lengthSq() < 0.01) _a.set(rnd(-1, 1), rnd(-1, 1), 0); _a.normalize(); this.dis.x = _a.x * g; this.dis.y = _a.y * g; this.yalpa.y += -_a.x * g * 0.22; this.yalpa.x += _a.y * g * 0.10; }
   onar(n) { this.hp = Math.min(this.S.hp, this.hp + n); }
 
+  uc(i, out) { return i < 2 && !this.olu ? out.copy(this.iskelet.ucH[i]) : this.dunyaya(this.gemi.uc[i], out); } // ilk iki namlu kanatla birlikte hareket eder
   dunyaya(l, out) { return out.set(l[0], l[1], l[2]).applyQuaternion(this.q).add(this.p); }
 
   ciz(dt) {
@@ -93,14 +95,10 @@ export class Oyuncu {
     this.fx[0] = this.vurus < 0.12 ? 0.8 : 0; this.fx[1] = sah * 0.85; this.fx[2] = 0.9 + Math.sin(G.rt * 6) * 0.08 + (this.zamanAcik ? 0.8 : 0);
     if (this.dokunulmaz > 0 && this.atil <= 0 && this.vurus < 3 && Math.sin(G.rt * 46) > 0.45) this.fx[0] = 0.45;
     if (!this.olu) {
-      c.ciz(this.tur, _a.copy(this.p).addScaledVector(_b.set(0, 0, 1).applyQuaternion(this.q), this.geri * 0.22), this.q, 1, this.fx, this.ton);
+      const is = this.iskelet; is.guncelle(this, dt); is.ciz(this, this.fx); is.puskurt(this, dt);
       const nk = Math.min(2, G.don.sv('namlu')); for (let i = 0; i < nk; i++) { this.dunyaya(g.ek[i], _a); c.ciz('namlu', _a, this.q, 1.15, this.fx, this.ton); }
       // motor alevi
-      const guc = 0.75 + G.hiz / 130 + (this.atil > 0 ? 0.9 : 0) + this.v.length() * 0.008;
-      for (const m of g.motor) {
-        this.dunyaya(m, _a); const L = (0.7 + guc * 1.0) * rnd(0.88, 1.12); _b.set(m[0], m[1], m[2] + L).applyQuaternion(this.q).add(this.p); e.cizgi(_a, _b, m[3] * 0.85, 0.12 * guc, 0.55 * guc, 1.05 * guc, 1, 0.55);
-        _c.lerpVectors(_a, _b, 0.35); e.cizgi(_a, _c, m[3] * 0.5, 0.9 * guc, 1.5 * guc, 2 * guc, 0, 0.7);
-      }
+      const guc = 0.75 + G.hiz / 130 + (this.atil > 0 ? 0.9 : 0) + this.v.length() * 0.008; is.alev(this, guc);
       if (!this.izler.length) this.izler = g.kanat.map(() => e.izAc([0.10, 0.34, 0.52], 0.035, 0.2));
       g.kanat.forEach((k, i) => { this.dunyaya(k, _a); e.izEkle(this.izler[i], _a); });
       if (sah > 0.55 && Math.random() < dt * 14 * sah) e.bulut(_a.copy(this.p).add(_b.set(rnd(-1, 1), 0.4, 1.5)), rnd(-1, 1), rnd(0, 2), 8, [0.09, 0.08, 0.09], 0.9, 0.4, 1.6, 3);

@@ -10,6 +10,7 @@ import { Silah } from './silah.js';
 import { Fizik } from './fizik.js';
 import { Donanim, HANGAR, GEMILER, fiyat } from './yukseltme.js';
 import { Yonetmen, BOLUMLER } from './sahne.js';
+import { Plan } from './rota.js';
 import { hedefleriGuncelle, hedefleriCiz } from './dusman.js';
 import { Ses } from './ses.js';
 import { Girdi } from './girdi.js';
@@ -67,9 +68,9 @@ const isikYon = v3(-0.6, 0.6, 0.5);
 
 // ------------------------------------------------------------------ koşu akışı
 function istSifir() { G.ist = { hasar: 0, verilen: 0, atis: 0, isabet: 0, siyir: 0, sure: 0, atil: 0 }; }
-function temizle() { G.hedefler.length = 0; G.silah.sifirla(); G.fizik.sifirla(); cizim.bukum.f = 0; G.boss = null; G.zamanBoss = 1; efekt.temizle(); hat.u.uMercek.value.w = 0; soklar.length = 0; }
+function temizle() { G.ayrim = G.anafor = null; G.hedefler.length = 0; G.silah.sifirla(); G.fizik.sifirla(); cizim.bukum.f = 0; G.boss = null; G.zamanBoss = 1; efekt.temizle(); hat.u.uMercek.value.w = 0; soklar.length = 0; }
 G.basla = (sektor = 0) => {
-  G.skor = G.kombo = G.komboSure = G.enKombo = G.hurda = G.oldurme = G.dongu = G.kazanilan = 0; G.yeniRekor = false; G.ui.skG = 0; istSifir(); G.don.sifirla(); G.don.zar = 1 + (G.kayit.hangar.zar || 0) + (G.kayit.gemi === 'gemi1' ? 1 : 0); temizle(); G.oyuncu.sifirla(); G.kayit.kosu++; G.kaydet(); G.ui.kapat(); G.ui.kip('oyun'); sektorBasla(sektor); if (G.kayit.hangar.hazir) { G.don.bekleyen += G.kayit.hangar.hazir; G.don.seviye += G.kayit.hangar.hazir; setTimeout(() => G.kip === 'oyun' && G.seviyeAtla(), 2200); }
+  G.skor = G.kombo = G.komboSure = G.enKombo = G.hurda = G.oldurme = G.dongu = G.kazanilan = 0; G.plan = new Plan(G.test?.tohum); G.yeniRekor = false; G.ui.skG = 0; istSifir(); G.don.sifirla(); G.don.zar = 1 + (G.kayit.hangar.zar || 0) + (G.kayit.gemi === 'gemi1' ? 1 : 0); temizle(); G.oyuncu.sifirla(); G.kayit.kosu++; G.kaydet(); G.ui.kapat(); G.ui.kip('oyun'); sektorBasla(sektor); if (G.kayit.hangar.hazir) { G.don.bekleyen += G.kayit.hangar.hazir; G.don.seviye += G.kayit.hangar.hazir; setTimeout(() => G.kip === 'oyun' && G.seviyeAtla(), 2200); }
 };
 function sektorBasla(i) { G.sektor = i; if (G.gorunum !== i) gorunumKur(i); G.hizHedef = 60; G.hizEk = 0; G.yonetmen.basla(i); G.ses.muzik(BOLUMLER[i].iz); G.ses.yogH = 1; const b = BOLUMLER[i]; G.ui.duyuru(b.ad, b.alt); G.oyuncu.dokunulmaz = 2; if (i > G.kayit.enSektor) { G.kayit.enSektor = i; G.kaydet(); } }
 G.sektorBitti = () => { if (G.sektor >= 3) return bitisBasla(); G.ui.kip('gecis'); gecis.t = 0; gecis.kuruldu = false; G.ses.cal('gecis'); G.oyuncu.onar(G.don.S.hp * 0.35); G.ui.kapat(); G.ui.duyuru('SEKTÖR TEMİZ', 'Atlama hazır', 'iyi'); };
@@ -87,9 +88,9 @@ function bitisGuncelle(d) { // ufka düşüş: kara deliğin uzaklığı 22 r_s'
   if (t > 18.2) { bitis.ses = false; G.oyuncu.p.z = 0; G.fovEk = 0; hat.u.uBulanik.value = 0; hat.u.uKarar.value = 0; gorunumKur(0); sonucGoster(true); }
 }
 function kazancYaz() { const s = Math.round(G.hurda + G.skor / 900); const y = s - (G.yazilan || 0); G.kazanilan = s; G.kayit.hurda += y; G.yazilan = s; if (G.skor > G.kayit.enSkor) { G.yeniRekor = G.kayit.enSkor > 0; G.kayit.enSkor = Math.round(G.skor); } G.kaydet(); }
-function sonucGoster(kaz) { kazancYaz(); G.ui.sonuc(kaz, { uc: () => { G.yazilan = 0; G.basla(+(q.get('sektor') || 0)); }, hangar: hangarAc, menu: menuAc, dongu: () => { G.dongu++; temizle(); G.oyuncu.hp = G.don.S.hp; G.ui.kapat(); G.ui.kip('oyun'); sektorBasla(0); G.ui.duyuru('YENİ DÖNGÜ ' + (G.dongu + 1), 'Her şey seni hatırlıyor', 'uyari'); } }); }
+function sonucGoster(kaz) { kazancYaz(); G.ui.sonuc(kaz, { uc: () => { G.yazilan = 0; G.basla(+(q.get('sektor') || 0)); }, hangar: hangarAc, menu: menuAc, dongu: () => { G.dongu++; G.plan = new Plan(); temizle(); G.oyuncu.hp = G.don.S.hp; G.ui.kapat(); G.ui.kip('oyun'); sektorBasla(0); G.ui.duyuru('YENİ DÖNGÜ ' + (G.dongu + 1), 'Her şey seni hatırlıyor', 'uyari'); } }); }
 let olumT = 0;
-G.olum = () => { const o = G.oyuncu; efekt.patlama(o.p, 3, [2, 2.8, 4]); efekt.patlama(o.p, 2, [6, 2.2, 0.6]); hat.sok(o.p, 1.6); G.fizik.dagit(o.tur, o.p, o.q, 1, { v: _a.set(o.v.x * 0.6, o.v.y * 0.6, 0), guc: 11, ton: o.ton, sic: 0.9, isi: 1, omur: 1.5 }); G.silah.kirinti(o.p, 22, 2.2, null, null, 'metal'); G.ses.cal('patlaDev'); G.ses.cal('olum'); G.sarsinti = 1.5; G.yavas = 2.2; G.beyaz = 0.3; olumT = 2.6; G.ses.yogH = 0.1; for (const z of o.izler) efekt.izBirak(z); o.izler = []; };
+G.olum = () => { const o = G.oyuncu; efekt.patlama(o.p, 3, [2, 2.8, 4]); efekt.patlama(o.p, 2, [6, 2.2, 0.6]); hat.sok(o.p, 1.6); G.fizik.dagit(o.tur, o.p, o.q, 1, { v: _a.set(o.v.x * 0.6, o.v.y * 0.6, 0), guc: 11, ton: o.ton, sic: 0.9, isi: 1, omur: 1.5 }); o.iskelet.dagit(o, _a.set(o.v.x * 0.6, o.v.y * 0.6, 0)); G.silah.kirinti(o.p, 22, 2.2, null, null, 'metal'); G.ses.cal('patlaDev'); G.ses.cal('olum'); G.sarsinti = 1.5; G.yavas = 2.2; G.beyaz = 0.3; olumT = 2.6; G.ses.yogH = 0.1; for (const z of o.izler) efekt.izBirak(z); o.izler = []; };
 
 // ------------------------------------------------------------------ seviye atlama
 // Kural: bekleyen seviye sayısı kadar kart ekranı açılır, ne eksik ne fazla. `dondur` yalnız ekran açılmadan önceki kısa ağır çekimdir.

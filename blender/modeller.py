@@ -3,123 +3,16 @@ import sys, os, math, random, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 from mathutils import Vector, Matrix, noise
-from araclar import Model, disa_aktar, donustur, model, MODELLER
+import json
+from araclar import Model, disa_aktar, donustur, model, MODELLER, MAFSAL
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CIKTI = os.path.join(KOK, 'blender', 'cikti')
 os.makedirs(CIKTI, exist_ok=True)
-import bosslar, leviathan  # noqa: E402  (yontulmuş modeller kendini MODELLER'e yazar)
+import bosslar, leviathan, gemiler  # noqa: E402  (bu dosyalardaki modeller kendini MODELLER'e yazar)
 
 
-def motor(m, x, z, y0, y1, r, ayna=True, seg=22, kabuk='beyaz'):
-    """motor yuvası: y0 ön ağız, y1 egzoz ucu"""
-    L = y0 - y1
-    m.torna([(0, y0 - L * 0.10), (r * 0.62, y0 - L * 0.06), (r * 0.80, y0), (r * 0.92, y0 - L * 0.02), (r * 1.04, y0 - L * 0.16),
-             (r * 1.08, y0 - L * 0.45), (r * 1.0, y0 - L * 0.62)], seg, kabuk, (x, 0, z), ayna=ayna,
-            matfn=lambda c, n: 'siyah' if ((c.x - x) ** 2 + (c.z - z) ** 2) ** .5 < r * 0.78 else kabuk)
-    m.torna([(r * 1.0, y0 - L * 0.62), (r * 0.94, y0 - L * 0.63), (r * 0.94, y0 - L * 0.68), (r * 1.02, y0 - L * 0.69), (r * 0.98, y0 - L * 0.80)], seg, 'koyu', (x, 0, z), ayna=ayna)
-    m.torna([(r * 0.98, y0 - L * 0.80), (r * 0.90, y0 - L * 0.81), (r * 0.74, y1), (r * 0.66, y1), (r * 0.72, y0 - L * 0.86), (r * 0.30, y0 - L * 0.84)], seg, 'metal', (x, 0, z), ayna=ayna)
-    m.torna([(0, y0 - L * 0.845), (r * 0.70, y0 - L * 0.87)], seg, 'isik', (x, 0, z), ayna=ayna)
-    for i in range(8):  # egzoz yaprakları
-        a = i * math.pi / 4 + 0.39
-        m.kutu((r * 0.10, L * 0.16, r * 0.34), (x + math.cos(a) * r * 0.88, y1 + L * 0.075, z + math.sin(a) * r * 0.88), (0, -math.degrees(a) + 90 + 90, 0), 'koyu', 0.008, ayna=ayna)
-
-
-# ================================================================ OYUNCU GEMİLERİ
-@model('gemi')
-def gemi1(m):  # KIRLANGIÇ: dengeli, ileri ok kanatlı
-    def renk(c, n):
-        if 2.05 < c.y < 2.32: return 'vurgu'
-        if n.z < -0.25: return 'koyu'
-        if c.y < -1.7: return 'koyu'
-        return 'beyaz'
-    m.govde([(3.75, .03, .03, -.10), (3.45, .13, .085, -.085), (2.9, .24, .15, -.06), (2.33, .34, .22, -.03), (2.04, .385, .25, -.015), (1.4, .50, .33, .02),
-             (.5, .66, .43, .05), (-.6, .76, .48, .06), (-1.7, .70, .45, .06), (-2.35, .54, .36, .06)], 24, matfn=renk)
-    m.govde([(2.0, .05, .03, .22), (1.7, .17, .13, .27), (1.2, .255, .235, .32), (.6, .275, .28, .37), (.0, .22, .24, .42), (-.4, .12, .12, .46)], 18, 'cam', us=2.1)
-    for y, w, h, z in ((1.28, .262, .238, .315), (.42, .272, .282, .385)):
-        m.govde([(y + .03, w + .012, h + .012, z), (y - .03, w + .012, h + .012, z)], 18, 'koyu', us=2.1)
-    m.kutu((.30, 2.3, .30), (0, -1.15, .56), mat='koyu', pah=.05, on=(.5, .5), ust=(.55, .95))
-    m.kutu((.10, 1.5, .06), (0, -1.15, .735), mat='isik2', pah=.01)
-    for i in range(4):
-        m.kutu((.42, .07, .10), (0, -.55 - i * .36, .66), mat='gri', pah=.015, ust=(.7, .8))
-    # hava alıkları
-    m.kutu((.62, 1.9, .58), (.92, .0, .02), (0, 0, 2), 'beyaz', .07, on=(.86, .72), arka=(1.05, .9), ayna=True, seg=2)
-    m.kutu((.46, .12, .34), (.93, .95, .02), mat='siyah', pah=.01, ayna=True)
-    m.kutu((.03, .5, .30), (.93, .85, .02), mat='metal', pah=.005, ayna=True)
-    m.kutu((.64, .16, .60), (.925, .56, .02), (0, 0, 2), 'vurgu', .03, on=(.93, .92), arka=(.99, .99), ayna=True)
-    motor(m, .98, .03, .15, -3.05, .47)
-    # kanatlar (ileri ok, hafif aşağı kırık)
-    uc = lambda x, y: max(.28, 1 - (x - 1) / 3.3)
-    m.levha([(1.05, .35), (2.35, .75), (3.55, 1.55), (3.72, 1.45), (3.62, .45), (2.55, -.85), (1.9, -1.45), (1.05, -1.85)], .24, 'beyaz', (0, 0, .02), (0, 7, 0), .035, True, uc=uc,
-            matfn=lambda c, n: 'koyu' if n.z < -.3 else 'beyaz')
-    m.levha([(2.72, .93), (3.12, 1.2), (2.98, -.28), (2.55, -.80)], .20, 'vurgu', (0, 0, .025), (0, 7, 0), .015, True, uc=lambda x, y: .72 - (x - 2.6) * .22)
-    m.levha([(1.2, -.2), (2.3, .1), (2.2, -.75), (1.2, -1.25)], .30, 'gri', (0, 0, .03), (0, 7, 0), .03, True, uc=lambda x, y: 1 - (x - 1.2) * .28)
-    m.kutu((1.35, .10, .05), (2.0, -1.28, -.17), (0, 7, 41), 'koyu', .01, ayna=True)
-    # kanat ucu topları
-    m.kutu((.26, 1.5, .24), (3.62, .62, -.38), mat='koyu', pah=.05, on=(.7, .7), arka=(.6, .6), ayna=True, seg=2)
-    m.torna([(0, .3), (.075, .3), (.075, 1.5), (.11, 1.52), (.11, 1.85), (.06, 1.87), (.045, 1.6), (0, 1.6)], 12, 'metal', (3.62, .6, -.38), ayna=True)
-    m.kutu((.05, .62, .05), (3.62, .5, -.245), mat='isik2', pah=.008, ayna=True)
-    # çift kuyruk
-    m.levha([(-1.35, .0), (-2.0, 1.05), (-2.75, 1.18), (-2.85, 1.0), (-2.65, .0)], .11, 'beyaz', (.72, 0, .36), (0, 24, 0), .025, True, 'yz')
-    m.levha([(-2.12, .98), (-2.75, 1.10), (-2.80, .92), (-1.98, .80)], .13, 'vurgu', (.72, 0, .36), (0, 24, 0), .012, True, 'yz')
-    m.kutu((.05, .35, .05), (1.19, -2.68, 1.44), mat='isik', pah=.01, ayna=True)
-    m.levha([(-1.5, 0), (-2.2, -.5), (-2.6, -.5), (-2.5, 0)], .08, 'koyu', (.55, 0, -.32), (0, -28, 0), .02, True, 'yz')
-    m.ayrinti((.35, .62), (-2.0, -.3), .50, 7, 3, (.08, .2), (.03, .05), ayna=True)
-    m.ayrinti((-.3, .3), (-2.2, -.4), -.42, 8, 5, (.08, .22), (.03, .05))
-    m.boru([(.5, -.3, .42), (.66, -.9, .47), (.62, -1.6, .46), (.74, -2.1, .36)], .035, 'bakir', ayna=True)
-    m.kutu((.7, .3, .36), (0, -2.42, .06), mat='siyah', pah=.04, on=(1, 1), arka=(.8, .8))
-    m.kutu((.42, .05, .09), (0, -2.585, .08), mat='isik', pah=.01)
-
-
-@model('gemi')
-def gemi2(m):  # ATMACA: ince, hızlı, delta kanat, tek büyük motor
-    def renk(c, n):
-        if 1.5 < c.y < 1.75 or (abs(c.x) < .16 and n.z > .5 and c.y < 1.6): return 'vurgu'
-        return 'koyu' if n.z < -.2 or c.y < -1.9 else 'gri'
-    m.govde([(4.5, .02, .02, -.05), (4.0, .09, .06, -.05), (3.2, .17, .12, -.03), (2.2, .27, .19, 0), (1.76, .32, .22, 0), (1.49, .345, .24, .01), (.4, .46, .33, .04), (-.9, .56, .42, .06), (-2.1, .55, .46, .06), (-2.6, .5, .42, .06)], 22, matfn=renk)
-    m.govde([(2.35, .04, .03, .17), (1.9, .15, .13, .22), (1.2, .21, .21, .30), (.4, .2, .22, .37), (-.3, .1, .1, .42)], 16, 'cam', us=2.1)
-    motor(m, 0, .06, -1.7, -3.7, .56, False, 26, 'gri')
-    uc = lambda x, y: max(.18, 1 - (x - .4) / 3.0)
-    m.levha([(.4, 1.5), (1.0, .55), (3.0, -1.9), (3.05, -2.5), (2.2, -2.2), (1.2, -2.35), (.4, -2.2)], .22, 'gri', (0, 0, .0), (0, -4, 0), .03, True, uc=uc, matfn=lambda c, n: 'koyu' if n.z < -.3 else 'gri')
-    m.levha([(1.25, .15), (3.02, -1.95), (3.05, -2.3), (1.45, -.35)], .19, 'vurgu', (0, 0, .005), (0, -4, 0), .012, True, uc=lambda x, y: .74 - (x - 1.2) * .27)
-    m.levha([(.45, -.2), (1.3, -.9), (1.25, -1.9), (.45, -1.9)], .30, 'koyu', (0, 0, .03), (0, -4, 0), .03, True, uc=lambda x, y: 1 - (x - .45) * .4)
-    m.levha([(2.6, 0), (2.2, .55), (1.9, .55), (1.95, 0)], .06, 'gri', (.3, 0, 0), (0, 90, 0), .012, True, 'yz')
-    m.levha([(-1.4, 0), (-2.3, 1.35), (-3.0, 1.45), (-2.9, 0)], .10, 'gri', (.42, 0, .38), (0, 16, 0), .022, True, 'yz')
-    m.levha([(-2.25, 1.25), (-2.98, 1.36), (-2.96, 1.05), (-2.06, .98)], .115, 'vurgu', (.42, 0, .38), (0, 16, 0), .01, True, 'yz')
-    m.kutu((.16, 2.2, .16), (1.35, .1, -.13), mat='koyu', pah=.03, on=(.6, .6), ayna=True)
-    m.silindir(.05, 1.5, (1.35, 1.6, -.13), mat='metal', seg=10, ayna=True)
-    m.kutu((.05, 1.0, .05), (1.35, -.1, -.03), mat='isik2', pah=.008, ayna=True)
-    m.kutu((.09, .9, .09), (3.03, -2.1, .19), mat='koyu', pah=.02, ayna=True)
-    m.kutu((.05, .3, .05), (3.03, -2.6, .19), mat='isik', pah=.008, ayna=True)
-    m.ayrinti((-.25, .25), (-1.6, -.5), .50, 9, 11, (.06, .18), (.03, .05))
-    m.kutu((.12, 1.3, .22), (0, -1.1, .56), mat='koyu', pah=.03, on=(.4, .3))
-
-
-@model('gemi')
-def gemi3(m):  # BALYOZ: ağır, dört motor, kalın zırh
-    def renk(c, n):
-        return 'koyu' if n.z < -.3 else ('vurgu' if 1.35 < c.y < 1.6 else 'beyaz')
-    m.govde([(2.7, .30, .18, -.08, 4), (2.3, .52, .30, -.05, 4), (1.62, .66, .42, 0, 4), (1.34, .70, .45, .01, 4), (0, .86, .56, .05, 4), (-1.6, .92, .60, .06, 4), (-2.5, .74, .5, .06, 4)], 24, matfn=renk, us=4, yumusak=30)
-    m.govde([(2.0, .1, .05, .26, 3), (1.6, .26, .17, .34, 3), (.9, .34, .26, .42, 3), (.2, .30, .24, .52, 3), (-.2, .2, .12, .58, 3)], 16, 'cam')
-    m.kutu((.1, 1.7, .08), (0, 1.0, .665), (-9, 0, 0), 'koyu', .02)
-    for z, s in ((.42, 1), (-.42, .92)):
-        motor(m, 1.42, z, .2, -2.9, .46 * s, True, 20, 'gri')
-    m.kutu((.7, 2.2, 1.25), (1.35, .1, 0), mat='beyaz', pah=.1, on=(.65, .6), arka=(1, .95), ayna=True, seg=2)
-    m.kutu((.74, .22, 1.18), (1.355, .55, 0), mat='vurgu', pah=.05, on=(.93, .93), ayna=True)
-    m.kutu((.18, 2.5, .8), (1.86, -.1, 0), mat='koyu', pah=.05, on=(.7, .6), ayna=True)
-    uc = lambda x, y: max(.4, 1 - (x - 1.8) / 2.6)
-    m.levha([(1.7, .5), (2.9, .75), (3.25, .4), (3.2, -1.2), (2.8, -1.5), (1.7, -1.5)], .34, 'beyaz', (0, 0, 0), (0, 0, 0), .05, True, uc=uc)
-    m.kutu((.5, 2.3, .5), (3.15, .1, 0), mat='koyu', pah=.07, on=(.75, .75), arka=(.8, .8), ayna=True, seg=2)
-    for dz in (.13, -.13):
-        m.torna([(0, 0), (.085, 0), (.085, 1.2), (.12, 1.22), (.12, 1.55), (.06, 1.56), (.05, 1.3), (0, 1.3)], 12, 'metal', (3.15, .95, dz), ayna=True)
-    m.kutu((.06, 1.0, .14), (3.42, 0, 0), mat='isik2', pah=.01, ayna=True)
-    m.levha([(-1.4, 0), (-2.1, .85), (-2.7, .9), (-2.6, 0)], .16, 'beyaz', (.55, 0, .58), (0, 12, 0), .03, True, 'yz')
-    m.kutu((.5, 1.8, .34), (0, -1.1, .72), mat='koyu', pah=.05, on=(.6, .5))
-    m.kutu((.12, 1.2, .06), (0, -1.15, .91), mat='isik2', pah=.01)
-    m.ayrinti((.3, .8), (-2.2, .2), .64, 12, 21, (.1, .26), (.04, .07), ayna=True)
-    m.kutu((.9, .1, .22), (0, -2.52, .06), mat='isik', pah=.02)
-
-
+# ================================================================ GEMİ EKLERİ (gemilerin kendisi: gemiler.py)
 @model('gemi')
 def namlu(m):  # gövdeye eklenen ekstra top
     m.kutu((.26, 1.1, .24), (0, 0, 0), mat='koyu', pah=.05, on=(.7, .7), seg=2)
@@ -445,6 +338,9 @@ if __name__ == '__main__':
         ob = m.bitir()
         v, u = disa_aktar(ob, os.path.join(CIKTI, ad + '.bin'))
         print(f'MODEL {ad:14s} kose={v:6d} ucgen={u:6d} boy={tuple(round(d, 1) for d in ob.dimensions)} {time.time() - t:.1f}s')
+    if MAFSAL:
+        with open(os.path.join(CIKTI, 'mafsal.json'), 'w', encoding='utf8') as f:
+            json.dump(MAFSAL, f)
     etiket = '_'.join(secim) or 'hepsi'
     if onz:
         onizle(adlar, os.path.join(CIKTI, f'onizleme_{etiket}.png'))
