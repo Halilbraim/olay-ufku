@@ -12,6 +12,8 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 | `olay.js` | Sürpriz olaylar: konvoy, kuyruklu yıldız, altın göktaşı, Kızıl As |
 | `iskelet.js` | Geminin hareketli parçaları (kanat, dümen, fren, türbin, lüle yaprakları); oyuncu ve Kızıl As ortak kullanır |
 | `dusman.js` | Kayalar, düşmanlar, engeller |
+| `uzuv.js` | Düşmanların oynayan parçaları (pençe, çatal, bilezik, kapak, namlu) ve motor alevleri; yalnız görüntü |
+| `dekor.js` | Sektörlerin arka plan hayatı: maden istasyonu, buz vatozları, donanma savaşı, dikilitaş halkası; yalnız görüntü |
 | `bosstaban.js`, `boss.js`, `leviathan.js` | Boss tabanı; Öğütücü, Amiral, Göz; Leviathan |
 | `fizik.js` | Çarpışma, itme, enkaz, patlama, çekim. `dagit(ad, p, q, s, {...})` modeli parçalarına ayırır |
 | `sentez.js`, `sentez.isci.js` | Ses tarifleri (`TARIF`) ve onları açılışta üreten Worker |
@@ -32,6 +34,9 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `gok.js` içindeki `renk(hex)` bir vektör döndürür (`x, y, z`), `r, g, b` alanları yoktur. Yanlış alan NaN üretir, ekranda beyaz leke olarak görünür.
 - Blender'da aynı kalıptan başka renkte gemi: `Model.boya` sözlüğü. `boya` varken aşınmış kenar malzemesi kullanılmaz, yoksa kenarlar boyayı bastırır.
 - `G.efekt.guncelle` karenin en sonunda çalışır. O kare açılan bir izin henüz noktası olmayabilir (`z.n === 0`).
+- Oynayan parçanın dönme noktası Blender'da `m.mafsal`, `modeller.gen.js` içinde `MAFSAL[ad].p` olur. Düşman parçası ateş saatine (`h.bek`, `h.at`) bakar, ateş zamanını değiştirmez. Gövdesi gizlenen boss parçası `ciz` içinden `false` döndürür, yoksa uzuvları havada kalır.
+- `hedef()` adsız açılırsa `ad` alanı `sinek` olur; `tur: 'kontrol'` olan görünmez hedeflerde uzuv çizilmez.
+- `dekor.js` uçuş koridorunun (|x| < 30, |y| < 20) dışında durur ve nişangâhın önünden ışın geçirmez. Efektler dünyayla tam hızda kayar; yavaş kayan bir şeyin üstündeki parçacığa `yer(k)` eklenir.
 - `ton` çarpanı 1'den küçükse kaya "arka plan" sayılır: kenar ışığı da kısılır. Vurulabilir kayaların tonunu düşürme, okunurluk bozulur.
 - Geçici vektörler (`_a`, `_b`, `_c`) modül içinde paylaşılır. Bir işleve parametre verirken klonla.
 - Otomatik kalite, kare süresi 14,5 ms'yi geçince çözünürlüğü düşürür. Chrome bu laptopta Iris Xe'yi seçebilir, hız testi iki kartı da ölçer.

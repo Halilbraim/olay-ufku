@@ -147,15 +147,15 @@ export class Cizim {
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nf, 3)); g.setAttribute('aRenk', new THREE.BufferAttribute(rk, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(mt, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1));
       this.geo.set(ad, g);
     }
-    const K = { hurda1: 130, hurda2: 130, hurda3: 130, hurda4: 130, kale_plaka: 48, ogutucu_cene: 4, ogutucu_ust: 8, ogutucu_alt: 8, sinek: 60, mizrak: 24, diken: 40, kale: 12, nisanci: 14, tasiyici: 3, taret: 26, fuze: 48, dron: 8, namlu: 8, konteyner: 12, kapi_dugum: 16, gecit: 10, lev_segman: 30, lev_kemik: 30, lev_diken: 60, lev_pul: 90, lev_yele: 14, lev_yuzgecL: 5, lev_yuzgecR: 5, goz_plaka: 20, goz_halka: 6, enkaz1: 10, enkaz2: 14, enkaz3: 10 };
-    for (const a of Object.keys(MAFSAL)) K[a] = 3; Object.assign(K, { yol_halka: 6, yol_pence: 24, mekik: 4, mekik_canak: 4, as_govde: 2, g_yaprak: 120, g_turbin: 8, g_pervane: 6, g_yanma: 6, g_lamba: 4, g_kanatcik: 12, g_kor: 4 });
+    const K = { hurda1: 130, hurda2: 130, hurda3: 130, hurda4: 130, kale_plaka: 48, ogutucu_cene: 4, ogutucu_ust: 8, ogutucu_alt: 8, sinek: 60, mizrak: 24, diken: 40, kale: 12, nisanci: 14, tasiyici: 3, taret: 26, sinek_pence: 230, nisanci_halka: 100, kale_cark: 14, tasiyici_kapak: 16, tasiyici_radar: 4, taret_namlu: 30, diken_ok: 520, kapi_cark: 18, ist_halka: 1, ist_govde: 1, maden: 9, vatoz: 7, kruvazor: 7, dikit: 12, fuze: 48, dron: 8, namlu: 8, konteyner: 12, kapi_dugum: 16, gecit: 10, lev_segman: 30, lev_kemik: 30, lev_diken: 60, lev_pul: 90, lev_yele: 14, lev_yuzgecL: 5, lev_yuzgecR: 5, goz_plaka: 20, goz_halka: 6, enkaz1: 10, enkaz2: 14, enkaz3: 10 };
+    for (const a of Object.keys(MAFSAL)) K[a] ??= /^(mizrak|nisanci)/.test(a) ? 28 : 3; Object.assign(K, { yol_halka: 6, yol_pence: 24, mekik: 4, mekik_canak: 4, as_govde: 2, g_yaprak: 120, g_turbin: 8, g_pervane: 6, g_yanma: 6, g_lamba: 4, g_kanatcik: 12, g_kor: 4 });
     const D = { amiral: 0.07, ogutucu: 0.12, goz_kure: 0.16, goz_halka: 0.16, tasiyici: 0.16, enkaz1: 0.13, enkaz2: 0.13, enkaz3: 0.13 };
-    for (const [ad] of LISTE) this.ekle(ad, this.geo.get(ad), K[ad] || 3, /^lev_/.test(ad) ? 0.21 : GEMI.test(ad) ? 0.42 : D[ad] || 0.3, /^lev_/.test(ad) ? 'deri' : GEMI.test(ad) ? 'gemi' : false);
+    for (const [ad] of LISTE) this.ekle(ad, this.geo.get(ad), K[ad] || 3, /^lev_/.test(ad) ? 0.21 : GEMI.test(ad) ? 0.42 : D[ad] || 0.3, /^lev_/.test(ad) ? 'deri' : GEMI.test(ad) ? 'gemi' : ad === 'vatoz' ? 'canli' : false);
     const P = { sinek: 4, mizrak: 5, kale: 7, nisanci: 5, tasiyici: 9, taret: 4, konteyner: 5, kapi_dugum: 5, diken: 5, enkaz1: 8, enkaz2: 5, enkaz3: 8, ogutucu_ust: 4, ogutucu_alt: 5, ogutucu: 14, goz_halka: 6, goz_kure: 9, gemi1: 9, gemi2: 8, gemi3: 9, as_govde: 8, mekik: 9, amiral: 16, goz_plaka: 3 };
     for (const [ad, k] of Object.entries(P)) if (this.geo.has(ad)) this.parcaEkle(ad, gemiAyir(this.geo.get(ad), k), { sinek: 26, mizrak: 12, diken: 14, goz_plaka: 10 }[ad] || 6, GEMI.test(ad) ? 0.42 : D[ad] || 0.3, GEMI.test(ad) ? 'gemi' : false);
     for (let i = 0; i < 5; i++) { const kg = kayaGeo(i + 1, 11); this.ekle('kaya' + i, kg, 70, 0.42, true); this.parcaEkle('kaya' + i, kayaKir(kg, kg.userData.boy, 8, i + 1), 22, 0.42, true); await 0; this.ekle('uzakkaya' + i, kayaGeo(i + 1, 5), 90, 0.42, true); }
     this.ekle('parca', kayaGeo(9, 2, 0.3), 420, 0.6, true);
-    this.ekle('kristal', kristalGeo(), 520, 0.3, false);
+    this.ekle('kristal', kristalGeo(), 520, 0.3, false); this.ekle('akinti', kayaGeo(4, 4), 84, 0.42, true);
   }
 
   parcaEkle(ad, L, kap, det, tur) { this.parcalar.set(ad, L.map((k, i) => { const a = ad + '#' + i; this.ekle(a, k.g, kap, det, tur); this.kume.get(a).m.castShadow = false; return { ad: a, c: k.c, r: k.r }; })); }
@@ -164,7 +164,7 @@ export class Cizim {
     const g = geo.clone(), fx = new THREE.InstancedBufferAttribute(new Float32Array(kap * 4), 4).setUsage(THREE.DynamicDrawUsage), tn = new THREE.InstancedBufferAttribute(new Float32Array(kap * 3), 3).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('iFx', fx); g.setAttribute('iTon', tn);
     const m = new THREE.InstancedMesh(g, this.malzeme(det, kaya), kap);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.visible = false; m.castShadow = !/uzak|parca|kristal|^g_/.test(ad); m.receiveShadow = true;
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.visible = false; m.castShadow = /^(gemi\d$|g\d_|namlu|dron|kaya\d$|enkaz\d$|lev_)/.test(ad); /* gölge kutusu yalnız geminin çevresidir: uzaktaki düşmanı oraya çizmek boşa iş */ m.receiveShadow = true;
     this.sahne.add(m); this.kume.set(ad, { m, fx: fx.array, tn: tn.array, mt: m.instanceMatrix.array, afx: fx, atn: tn, kap, n: 0 });
   }
 
@@ -174,8 +174,11 @@ export class Cizim {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, this.ort, { uDet: { value: det } }, tur === 'deri' ? { uPanel: { value: this.pul } } : tur === 'gemi' ? { uPanel: { value: this.sac } } : {});
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-        attribute vec4 aRenk,aMat,iFx; attribute vec3 iTon; varying vec4 vR,vM,vFx; varying vec3 vTon,vOP,vON,vWP;`)
+        attribute vec4 aRenk,aMat,iFx; attribute vec3 iTon; varying vec4 vR,vM,vFx; varying vec3 vTon,vOP,vON,vWP; ${tur === 'canli' ? 'uniform float uZ;' : ''}`)
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        ${tur === 'canli' ? `{ float x=abs(position.x),g=uZ*2.1+iFx.w-x*.62; objectNormal.x-=(sin(g)*.11*x-cos(g)*.034*x*x)*sign(position.x)*objectNormal.y; objectNormal=normalize(objectNormal); }` : ''}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
+        ${tur === 'canli' ? `float cx=abs(position.x),cf=uZ*2.1+iFx.w,cg=cf-cx*.62,ca=.055*cx*cx,ck=max(0.,position.z-1.1); transformed.y+=sin(cg)*ca-cos(cf)*.12+sin(cf-2.-ck*.8)*ck*.10; transformed.x+=sin(cf*.5-ck*.7)*ck*.09;` : ''}
         vR=aRenk; vM=aMat; vFx=iFx; vTon=iTon; vOP=position${kaya ? '*pow(max(length(instanceMatrix[0].xyz),.6),.72)' : ''}; vON=normal; vWP=(instanceMatrix*vec4(position,1.)).xyz;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         ${kaya ? '#define KAYA' : tur === 'gemi' ? '#define GEMI' : ''}
@@ -238,7 +241,7 @@ export class Cizim {
       s.fragmentShader = s.fragmentShader.replace('void main() {', `varying mat3 vN2W; vec3 gN2W(vec3 n){ return normalize(vN2W*n); }\nvoid main() {`);
       s.vertexShader = s.vertexShader.replace('void main() {', `varying mat3 vN2W;\nvoid main() { vN2W=mat3(instanceMatrix[0].xyz/max(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),1e-6),instanceMatrix[1].xyz/max(dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),1e-6),instanceMatrix[2].xyz/max(dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz),1e-6));`);
     };
-    m.customProgramCacheKey = () => 'ou' + (kaya ? 1 : tur === 'gemi' ? 2 : 0);
+    m.customProgramCacheKey = () => 'ou' + (kaya ? 1 : tur === 'gemi' ? 2 : tur === 'canli' ? 3 : 0);
     return m;
   }
 

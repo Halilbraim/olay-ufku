@@ -9,7 +9,7 @@ from araclar import Model, disa_aktar, donustur, model, MODELLER, MAFSAL
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CIKTI = os.path.join(KOK, 'blender', 'cikti')
 os.makedirs(CIKTI, exist_ok=True)
-import bosslar, leviathan, gemiler  # noqa: E402  (bu dosyalardaki modeller kendini MODELLER'e yazar)
+import bosslar, leviathan, gemiler, canli  # noqa: E402  (bu dosyalardaki modeller kendini MODELLER'e yazar)
 
 
 # ================================================================ GEMİ EKLERİ (gemilerin kendisi: gemiler.py)
@@ -39,13 +39,9 @@ def fuze(m):
 
 # ================================================================ DÜŞMANLAR (yüzleri +Y'ye bakar)
 @model('dusman')
-def sinek(m):  # hızlı sürü dronu
+def sinek(m):  # hızlı sürü dronu; pençeleri canli.py'de
     m.kure(.52, mat='koyu', olcek=(1, 1.15, .82), matfn=lambda c, n: 'siyah' if c.y > .36 else ('kizil' if c.z > .2 else 'koyu'))
     m.torna([(0, .66), (.18, .60), (.20, .54), (.27, .50)], 16, 'isik', matfn=lambda c, n: 'isik' if (c.x ** 2 + c.z ** 2) ** .5 < .2 else 'metal')
-    for a in (90, 210, 330):
-        m.levha([(.35, -.35), (.75, -.55), (1.45, .10), (1.22, 1.15), (1.16, 1.15), (1.10, .25), (.72, -.05), (.35, .20)], .13, 'koyu', don=(0, -a, 0), pah=.03,
-                uc=lambda x, y: max(.25, 1 - max(0, y) * .7), matfn=lambda c, n: 'kizil' if c.y > .45 else 'koyu')
-        m.levha([(.8, -.36), (1.28, .10), (1.18, .62), (1.12, .2)], .16, 'isik2', don=(0, -a, 0), pah=.01)
     m.torna([(.30, -.42), (.36, -.72), (.28, -.72), (0, -.5)], 14, 'metal')
     m.torna([(0, -.56), (.27, -.62)], 14, 'isik')
 
@@ -54,10 +50,6 @@ def sinek(m):  # hızlı sürü dronu
 def mizrak(m):  # avcı: çatal burunlu
     def renk(c, n): return 'kizil' if n.z > .35 and c.y > -.6 else 'koyu'
     m.govde([(1.0, .16, .14, 0), (.5, .42, .30, .02), (-.3, .58, .40, .05), (-1.2, .50, .36, .06), (-1.7, .34, .26, .06)], 18, matfn=renk, us=3)
-    m.levha([(.42, -.5), (.55, .7), (.95, 2.5), (1.05, 2.5), (1.18, 1.0), (1.05, -.5), (.8, -1.0)], .30, 'koyu', pah=.05, ayna=True, uc=lambda x, y: max(.22, 1 - max(0, y) * .32),
-            matfn=lambda c, n: 'kizil' if n.z > .5 and c.y > .5 else 'koyu')
-    m.levha([(.60, .55), (.93, 2.2), (.86, .55)], .33, 'isik2', pah=.008, ayna=True, uc=lambda x, y: max(.24, 1 - max(0, y) * .32))
-    m.levha([(1.0, -.2), (2.35, -1.35), (2.45, -2.1), (1.9, -1.7), (1.0, -1.1)], .16, 'koyu', don=(0, -14, 0), pah=.03, ayna=True, uc=lambda x, y: max(.3, 1.5 - x * .5), matfn=lambda c, n: 'kizil' if c.x > 1.9 else 'koyu')
     m.levha([(.35, -.1), (2.0, -1.2), (2.1, -1.7), (.35, -1.2)], .12, 'koyu', don=(0, 26, 0), pah=.02, ayna=True)
     m.kutu((.42, .12, .07), (0, .83, .10), mat='isik', pah=.015)
     m.torna([(.3, -1.5), (.36, -1.95), (.28, -1.95), (0, -1.7)], 14, 'metal', (0, 0, .05))
@@ -72,13 +64,8 @@ def diken(m):  # güdümlü mayın
     for v in [(0, 1, g), (0, 1, -g), (0, -1, g), (0, -1, -g), (1, g, 0), (1, -g, 0), (-1, g, 0), (-1, -g, 0), (g, 0, 1), (g, 0, -1), (-g, 0, 1), (-g, 0, -1)]:
         v = Vector(v).normalized()
         bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=7, radius1=.20, radius2=.012, depth=.75)
-        q = v.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-        bmesh.ops.transform(bm, matrix=Matrix.Translation(v * 1.02) @ q, verts=bm.verts)
-        m.ekle(bm, 'kizil', yumusak=50)
-        bm = bmesh.new()
         bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=.29, radius2=.24, depth=.12)
-        bmesh.ops.transform(bm, matrix=Matrix.Translation(v * .72) @ q, verts=bm.verts)
+        q = v.to_track_quat('Z', 'Y').to_matrix().to_4x4(); bmesh.ops.transform(bm, matrix=Matrix.Translation(v * .72) @ q, verts=bm.verts)
         m.ekle(bm, 'metal')
 
 
@@ -115,10 +102,7 @@ def nisanci(m):  # keskin nişancı: tek uzun ray topu
     m.govde([(.6, .25, .25, 0, 3), (.1, .5, .42, 0, 3), (-.9, .62, .48, 0, 3), (-1.8, .36, .3, 0, 3)], 18, 'koyu', matfn=lambda c, n: 'kizil' if n.z > .4 else 'koyu')
     for z in (.17, -.17):
         m.kutu((.16, 3.6, .12), (0, 1.9, z), mat='metal', pah=.02, on=(.6, .7))
-    for i in range(6):
-        m.kutu((.30, .12, .50), (0, .7 + i * .5, 0), mat='koyu', pah=.03)
     m.kutu((.07, 3.3, .14), (0, 1.9, 0), mat='isik', pah=.01)
-    m.levha([(.4, .1), (1.9, .9), (2.2, .8), (1.7, -.4), (1.3, -1.5), (.4, -1.3)], .14, 'koyu', don=(0, -32, 0), pah=.03, ayna=True, matfn=lambda c, n: 'kizil' if c.x > 1.4 else 'koyu')
     m.levha([(.4, .1), (1.3, .7), (1.5, .6), (1.1, -.6), (.4, -.9)], .12, 'koyu', don=(0, 38, 0), pah=.03, ayna=True)
     m.kure(.2, (0, .25, .36), 'isik', bol=2)
     m.torna([(.26, -1.6), (.32, -2.0), (.24, -2.0), (0, -1.8)], 12, 'metal'); m.torna([(0, -1.82), (.24, -1.88)], 12, 'isik')
@@ -154,8 +138,6 @@ def taret(m):  # namlular +Y'ye bakar, taban -Z'de
     m.torna([(0, -.5), (1.0, -.5), (.95, -.2), (.7, -.05), (0, -.05)], 18, 'koyu', don=(90, 0, 0))
     m.kure(.62, (0, 0, .15), 'koyu', matfn=lambda c, n: 'kizil' if c.z > .45 else 'koyu')
     m.kutu((1.0, .9, .5), (0, -.1, .25), mat='koyu', pah=.08, on=(.8, .7), seg=2)
-    for dx in (-.26, .26):
-        m.torna([(0, 0), (.14, 0), (.12, 1.2), (.17, 1.22), (.17, 1.6), (.09, 1.61), (.07, 1.3), (0, 1.3)], 12, 'metal', (dx, .4, .22), ayna=False)
     m.kutu((.4, .08, .10), (0, .52, .47), mat='isik', pah=.02)
 
 
@@ -177,9 +159,6 @@ def konteyner(m):
 @model('cevre')
 def kapi_dugum(m):  # lazer kapısı jeneratörü
     m.kure(.85, mat='koyu', matfn=lambda c, n: 'isik' if abs(c.y) < .16 else 'koyu')
-    m.halka(1.05, .1, kare=(.2, .5), mat='metal', seg=28)
-    for a in range(0, 360, 60):
-        m.kutu((.3, .9, .9), (math.cos(math.radians(a)) * 1.25, 0, math.sin(math.radians(a)) * 1.25), (0, -a + 90, 0), 'sari' if a % 120 == 0 else 'koyu', .07, ust=(.6, .6))
     m.kutu((.3, 1.8, .3), mat='metal', pah=.05)
 
 
@@ -339,7 +318,7 @@ if __name__ == '__main__':
         v, u = disa_aktar(ob, os.path.join(CIKTI, ad + '.bin'))
         print(f'MODEL {ad:14s} kose={v:6d} ucgen={u:6d} boy={tuple(round(d, 1) for d in ob.dimensions)} {time.time() - t:.1f}s')
     if MAFSAL:
-        with open(os.path.join(CIKTI, 'mafsal.json'), 'w', encoding='utf8') as f:
+        with open(os.path.join(CIKTI, 'mafsal_' + '_'.join(secim or ['hepsi']) + '.json'), 'w', encoding='utf8') as f:
             json.dump(MAFSAL, f)
     etiket = '_'.join(secim) or 'hepsi'
     if onz:

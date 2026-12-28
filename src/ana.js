@@ -11,6 +11,7 @@ import { Fizik } from './fizik.js';
 import { Donanim, HANGAR, GEMILER, fiyat } from './yukseltme.js';
 import { Yonetmen, BOLUMLER } from './sahne.js';
 import { Plan } from './rota.js';
+import { Dekor } from './dekor.js';
 import { hedefleriGuncelle, hedefleriCiz } from './dusman.js';
 import { Ses } from './ses.js';
 import { Girdi } from './girdi.js';
@@ -53,10 +54,11 @@ function kaliteIzle(ms) { // "otomatik": kare süresi uzarsa çözünürlüğü 
 const uzak = Array.from({ length: 250 }, () => { const a = rnd(TAU), R = 36 + Math.pow(Math.random(), 1.3) * 125; return { ad: 'uzakkaya' + rndi(0, 4), x: Math.cos(a) * R, y: Math.sin(a) * R * 0.75, z: rnd(450), s: rnd(0.5, 1) * (0.8 + R * 0.045), q: rasgeleQuat(), e: rasgeleYon(v3()), w: rnd(0.1, 0.7), k: 0.75, t: (b => [b * rnd(0.95, 1.08), b, b * rnd(0.9, 1.08)])(rnd(0.22, 0.5)) }; });
 const dev = Array.from({ length: 7 }, (_, i) => { const s = i % 2 ? 1 : -1; return { ad: 'kaya' + (i % 5), x: s * rnd(70, 170), y: rnd(-80, 70), z: i * 90 + rnd(40), s: rnd(16, 38), q: rasgeleQuat(), e: rasgeleYon(v3()), w: rnd(0.02, 0.07), k: 0.42, L: 640, t: [0.42, 0.42, 0.44] }; });
 const hurdalik = Array.from({ length: 9 }, (_, i) => { const s = i % 2 ? 1 : -1; return { ad: 'enkaz' + ((i % 3) + 1), x: s * rnd(32, 95), y: rnd(-45, 48), z: i * 66 + rnd(30), s: rnd(2.2, 5.5), q: rasgeleQuat(), e: rasgeleYon(v3()), w: rnd(0.02, 0.12), k: 0.5, L: 600, t: [1.6, 0.4, 0.1] }; });
+const dekor = new Dekor(dev, hurdalik);
 function cevreCiz(dt) {
   const y = G.gorunum, L0 = 450; let n = y === 3 ? 110 : y === 2 ? 90 : 165; if (efekt.kalite < 1) n >>= 1;
-  const ciz = (u, L) => { const z = ((u.z + G.mesafe * u.k) % L) - L + 24; _a.set(u.x, u.y, z); _q.setFromAxisAngle(u.e, u.w * dt); u.q.premultiply(_q); cizim.ciz(u.ad, _a, u.q, u.s * smooth(-L + 24, -L + 70, z), undefined, u.t); };
-  for (let i = 0; i < n; i++) ciz(uzak[i], L0); for (let i = 0; i < (y === 2 ? 3 : 7); i++) ciz(dev[i], 640); if (y === 2) for (const u of hurdalik) ciz(u, 600);
+  const ciz = (u, L) => { const z = ((u.z + G.mesafe * u.k) % L) - L + 24; u.pz = z; _a.set(u.x, u.y, z); _q.setFromAxisAngle(u.e, u.w * dt); u.q.premultiply(_q); cizim.ciz(u.ad, _a, u.q, u.s * smooth(-L + 24, -L + 70, z), undefined, u.t); };
+  for (let i = 0; i < n; i++) ciz(uzak[i], L0); for (let i = 0; i < (y === 2 ? 3 : 7); i++) ciz(dev[i], 640); if (y === 2) for (const u of hurdalik) ciz(u, 600); dekor.ciz(dt);
 }
 function gorunumKur(i) {
   const b = BOLUMLER[i]; G.gorunum = i; G.bolum = b; sahne.environment = gok.kur(b.gok); sahne.environmentIntensity = b.cevre * 2.1;
@@ -126,7 +128,7 @@ function kameraGuncelle(d) {
 
 // ------------------------------------------------------------------ bir adım
 export function adim(d) {
-  G.rt += d; const o = G.oyuncu, gir = G.girdi; gir.guncelle(d); if (G.test?.bot) G.test.bot(gir, d); cizim.basla();
+  G.rt += d; const o = G.oyuncu, gir = G.girdi; gir.guncelle(d); if (G.test?.bot) G.test.bot(gir, d); cizim.basla(); cizim.ort.uZ.value = G.t;
   const canli = G.kip === 'oyun'; let hz = 1; if (o.zamanAcik) hz = 0.32; hz *= G.zamanBoss || 1; if (G.yavas > 0) { G.yavas -= d; hz *= 0.28; } G.zaman = damp(G.zaman, hz, 16, d); let k = G.zaman; if (G.donma > 0) { G.donma -= d; k = 0.03; }
   let dt = d * k; let dO = d * (G.donma > 0 ? 0.05 : o.zamanAcik ? 0.85 : k); if (G.ui.dondur > 0 && canli) { G.ui.dondur -= d; dt *= 0.15; dO *= 0.15; if (G.ui.dondur <= 0) kartAc(); }
   if (G.kip === 'seviye' || G.kip === 'duraklat') dt = dO = 0; if (G.kip === 'baslik' || G.kip === 'hangar' || G.kip === 'oldu') { dt = dO = d; G.zaman = 1; } G.dt = dt; G.t += dt;
