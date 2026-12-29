@@ -2,7 +2,7 @@
 
 Tarayıcıda çalışan 3B uzay oyunu. Dört sektör boyunca asteroitleri, düşman filolarını ve dört dev düşmanı parçalayıp kart toplar, güçlenir ve sonunda kara deliğin olay ufkunu geçersin.
 
-![Leviathan hücumu](belge/leviathan.jpg)
+![Leviathan üstüne geliyor](belge/leviathan.jpg)
 
 **Hemen oyna:** https://halilbraim.github.io/olay-ufku/
 
@@ -11,7 +11,8 @@ Tarayıcıda çalışan 3B uzay oyunu. Dört sektör boyunca asteroitleri, düş
 | | |
 |---|---|
 | ![Başlık ekranı](belge/baslik.jpg) | ![Öğütücü](belge/ogutucu.jpg) |
-| ![Kırılan asteroitler](belge/kirilma.jpg) | ![Tekillik bombası](belge/tekillik.jpg) |
+| ![Kırılan asteroitler](belge/kirilma.jpg) | ![Mini boss: Keskin Göz](belge/keskingoz.jpg) |
+| ![Kara Sancak](belge/karasancak.jpg) | ![Tekillik bombası](belge/tekillik.jpg) |
 
 ## Nasıl oynanır
 
