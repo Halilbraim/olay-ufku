@@ -1,12 +1,13 @@
 // Bosların ortak tabanı: vurulabilir parçalar, uyarılı ışınlar, üreteç senaryosu, ölüm gösterisi
 import * as THREE from 'three';
 import { G } from './g.js';
-import { hedef } from './dusman.js';
+import { hedef, GUC } from './dusman.js';
 import { rnd, pick, v3, rasgeleYon, parcaUzaklik2 } from './yardimci.js';
 
 const _a = v3(), _b = v3(), _c = v3(), _d = v3();
-export const bossCan = () => (1.45 + G.sektor * 0.78) * (1 + G.dongu * 1.5);
+export const bossCan = () => (1.45 + G.sektor * 0.78) * (1 + G.dongu * 1.5) * GUC.boss[G.sektor];
 
+export const BOSS_SEVIYE = 4; // yenilen boss kaç tam seviye kazandırır
 export class Boss {
   constructor(ad, alt) { this.ad = ad; this.alt = alt; this.p = v3(0, 0, -420); this.q = new THREE.Quaternion(); this.t = 0; this.parca = []; this.bekle = 0; this.isinlar = []; this.olu = false; this.olum = 0; this.kalkan = null; }
   ekle(o) { const h = hedef({ boss: this, agir: true, dogum: 0, kutle: 0.05, temas: 34, skor: 300, xp: 6, ...o, hp: o.hp * bossCan() }); this.parca.push(h); return h; }
@@ -28,10 +29,10 @@ export class Boss {
     while (this.bekle <= 0 && n++ < 8) { const r = this.s.next(); if (r.done) { this.s = this.senaryo(); break; } this.bekle += r.value || 0; }
     if (!G.oyuncu.olu && this.bitti()) this.yikil();
   }
-  yikil() { this.olu = true; this.olum = 0; this.isinlar.length = 0; G.ui.duyuruSil(); G.oyuncu.dokunulmaz = 9; G.yavas = 1.4; G.beyaz = 0.5; G.silah.mermiSil(G.oyuncu.p, 999, true); for (const h of G.hedefler) if (!h.olu && !h.boss && h.tur !== 'halka') { h.xp = 0; if (h.b) { h.b = Math.min(h.b, 1.6); h.cins = 'tas'; } G.silah.oldur(h); } G.ses.cal('bossOlum'); G.ses.boss(false); G.skor += 5000 * (G.sektor + 1); G.oyuncu.dokunulmaz = 9; }
+  yikil() { this.olu = true; this.olum = 0; this.isinlar.length = 0; G.ui.duyuruSil(); G.oyuncu.dokunulmaz = 9; G.yavas = 1.4; G.beyaz = 0.5; G.silah.mermiSil(G.oyuncu.p, 999, true); for (const h of G.hedefler) if (!h.olu && !h.boss && h.tur !== 'halka') { h.xp = 0; if (h.b) { h.b = Math.min(h.b, 1.6); h.cins = 'tas'; } G.silah.oldur(h); } G.ses.cal('bossOlum'); G.ses.boss(false); G.skor += 15000 * (G.sektor + 1); G.oyuncu.dokunulmaz = 9; }
   olumGuncelle(dt) {
     this.olum += dt; this.hareket(dt * 0.3); if (Math.random() < dt * 16) { rasgeleYon(_b).multiplyScalar(this.boy || 14); _a.copy(this.p).add(_b); _a.z += 6; G.efekt.patlama(_a, rnd(1.6, 4), pick([[7, 2.4, 0.5], [6, 1.2, 0.8], [5, 4, 2]])); G.ses.cal('patlaBuyuk', 0, _a); G.sarsinti = Math.min(1.1, G.sarsinti + 0.2); }
-    if (this.olum > 3.0 && !this.bitis) { this.bitis = true; for (let i = 0; i < 9; i++) { rasgeleYon(_b).multiplyScalar((this.boy || 14) * 0.7); G.efekt.patlama(_a.copy(this.p).add(_b), rnd(5, 9), [8, 3, 0.8]); } G.efekt.bulut(this.p, 0, 0, 0, [5, 3.5, 2], 1.4, 10, 130, 1); G.efekt.bulut(this.p, 0, 0, 0, [3, 2, 1.2], 1.0, 10, 70, 4); G.hat.sok(this.p, 2); this.dagil?.(); G.fizik.patlama(this.p, 90, 160); G.fizik.kirinti(['hurda1', 'hurda2', 'hurda3', 'hurda4'], this.p, 70, 9, { sic: 1.6, guc: 34 }); G.beyaz = 1; G.sarsinti = 1.5; G.yavas = 0.7; G.ses.cal('patlaDev'); for (let i = 0; i < 16 + G.sektor * 5; i++) G.silah.dusur('hurda', this.p, 9); for (let i = 0; i < 14; i++) G.silah.dusur('xp', this.p, 9); G.silah.dusur('can', this.p, 5); for (const e of G.silah.esya) if (e.t < 0.1) { e.cek = true; } for (const h of this.parca) h.sil = true; G.boss = null; }
+    if (this.olum > 3.0 && !this.bitis) { this.bitis = true; for (let i = 0; i < 9; i++) { rasgeleYon(_b).multiplyScalar((this.boy || 14) * 0.7); G.efekt.patlama(_a.copy(this.p).add(_b), rnd(5, 9), [8, 3, 0.8]); } G.efekt.bulut(this.p, 0, 0, 0, [5, 3.5, 2], 1.4, 10, 130, 1); G.efekt.bulut(this.p, 0, 0, 0, [3, 2, 1.2], 1.0, 10, 70, 4); G.hat.sok(this.p, 2); this.dagil?.(); G.fizik.patlama(this.p, 90, 160); G.fizik.kirinti(['hurda1', 'hurda2', 'hurda3', 'hurda4'], this.p, 70, 9, { sic: 1.6, guc: 34 }); G.beyaz = 1; G.sarsinti = 1.5; G.yavas = 0.7; G.ses.cal('patlaDev'); for (let i = 0; i < 26 + G.sektor * 8; i++) G.silah.dusur('hurda', this.p, 9); const sv = G.don.kalanSeviye(BOSS_SEVIYE); G.silah.odul(this.p, BOSS_SEVIYE, 9); G.ui.duyuru(this.ad + ' YOK EDİLDİ', sv ? `+${sv} seviye` : 'Son seviyedesin', 'iyi'); G.silah.dusur('can', this.p, 5); for (const e of G.silah.esya) if (e.t < 0.1) e.cek = true; for (const h of this.parca) h.sil = true; G.boss = null; }
   }
   ciz() {}
 }

@@ -14,7 +14,7 @@ const YELE = [-138, -100, -62, -25, 25, 62, 100, 138].map(a => (a * Math.PI) / 1
 
 export class Leviathan extends Boss {
   constructor() {
-    super('LEVİATHAN', 'Buzun altında uyuyan'); const S = (this.S = 1.7), N = (this.N = 24); this.boy = 16; this.iz = []; this.mod = 'giris'; this.cene = 0; this.yele = 0.15; this.ofke = 0; this.gen = 5.5; this.faz = 0; this.don = 0; this.p.set(75, 32, -290); this.v = v3(); this.geri = 0; this.ust = v3(0, 1, 0);
+    super('LEVİATHAN', 'Zayıf yeri başı'); const S = (this.S = 1.7), N = (this.N = 24); this.boy = 16; this.iz = []; this.mod = 'giris'; this.cene = 0; this.yele = 0.15; this.ofke = 0; this.gen = 5.5; this.faz = 0; this.don = 0; this.p.set(75, 32, -290); this.v = v3(); this.geri = 0; this.ust = v3(0, 1, 0);
     this.bas = this.ekle({ ad: 'lev_bas', tur: 'cekirdek', hp: 3300, r: 4.5, ton: [0.25, 1.1, 1.8], zirh: 0.62, temas: 40, xp: 0, ciz: () => {}, oldu: () => {}, vuruldu: (h, d) => { this.geri = Math.min(1, this.geri + d * 0.004); } });
     let s = 4.0 * S; this.seg = Array.from({ length: N }, (_, i) => {
       const b = profil(i / (N - 1)), h = this.ekle({ ad: 'lev_segman', tur: 'parca', yan: true, hp: 88, r: 1.55 * S * b, i, b, ton: [0.25, 1.1, 1.8], temas: 26, xp: 2, skor: 120, kutle: 0.02, ciz: () => {}, ganimet: i % 5 === 0 ? { hurda: 2 } : null, oldu: h => this.koptu(h), vuruldu: (h, d) => { const g = Math.min(26, 3 + d * 0.16); h.hv.add(rasgeleYon(_e).multiplyScalar(g * 0.6)); h.hv.z -= g; } });

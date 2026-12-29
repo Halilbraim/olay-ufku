@@ -2,11 +2,10 @@
 //   silah (ateş, isabet, füze, dron; ilk sürümün sesi, süzülmez) ─┐
 //   lazer ─ efekt ─ süzgeç ──────┤
 //   müzik ─ süzgeç ─ kısma ──────┼─ kulak ─ toplayıcı ─ yumuşak doygunluk ─ sınırlayıcı ─ çıkış
-//   saat (son sahne) ────────────────┘
 import { G } from './g.js';
 import { clamp, damp, rnd } from './yardimci.js';
 import { TARIF, SIRA, SR, uret } from './sentez.js';
-import { IZ, calgi, hece, vur, kelimeSoyle, anne } from './muzik.js';
+import { IZ, vur } from './muzik.js';
 import Isci from './sentez.isci.js?worker&inline';
 
 const uss = (t, k) => Math.exp(-t * k), gur = () => Math.random() * 2 - 1;
@@ -14,9 +13,9 @@ const uss = (t, k) => Math.exp(-t * k), gur = () => Math.random() * 2 - 1;
 // ses: [kazanç, en kısa aralık (sn), perde oynaması, yankı]. ATES kümesinin sayıları ilk sürümden, birbirine göre değiştirme
 const AYAR = { plazma: [0.20, 0.05, 0.04, 0.03], dron: [0.10, 0.05, 0.08, 0.02], isabet: [0.17, 0.035, 0.14, 0.02], sek: [0.34, 0.13, 0.12, 0.16], krit: [0.50, 0.15, 0.05, 0.16], patla: [0.48, 0.05, 0.13, 0.22], patlaBuyuk: [0.64, 0.08, 0.09, 0.30], patlaDev: [0.82, 0.3, 0.03, 0.45], bossOlum: [1.0, 1, 0, 0.5], olum: [0.95, 1, 0, 0.3], kayaKir: [0.46, 0.06, 0.13, 0.22], kayaBuyuk: [0.66, 0.1, 0.08, 0.36], buzKir: [0.48, 0.06, 0.12, 0.34], tasTas: [0.30, 0.07, 0.16, 0.2], metalCarp: [0.34, 0.07, 0.14, 0.24], metalKop: [0.56, 0.1, 0.10, 0.36], tikirti: [0.40, 0.06, 0.2, 0.1],
   fuze: [0.30, 0.035, 0.12, 0.08], topla: [0.36, 0.05, 0, 0.18], hurda: [0.46, 0.12, 0.03, 0.18], can: [0.55, 0.2, 0, 0.25], halka: [0.60, 0.1, 0, 0.3], kilit: [0.42, 0.05, 0, 0.1], kalkan: [0.60, 0.08, 0.06, 0.24], kalkanKir: [0.85, 0.3, 0.03, 0.35], kalkanDol: [0.55, 0.5, 0, 0.25], govde: [0.80, 0.1, 0.05, 0.24], atil: [0.55, 0.1, 0.05, 0.16], zamanAc: [0.70, 0.2, 0, 0.35], zamanKapa: [0.60, 0.2, 0, 0.3], tekillikAt: [0.70, 0.2, 0, 0.3], tekillik: [0.80, 0.5, 0, 0.35], dusmanAt: [0.36, 0.07, 0.08, 0.14], dusmanAgir: [0.50, 0.08, 0.08, 0.24], simsek: [0.46, 0.09, 0.12, 0.2], lazer: [0.46, 0.2, 0.03, 0.18], uyari: [0.62, 0.5, 0, 0.3], uyariKisa: [0.40, 0.2, 0, 0.12], ray: [0.60, 0.1, 0.05, 0.36], buyukIsin: [0.75, 0.4, 0.03, 0.34], sarjBuyuk: [0.70, 0.4, 0, 0.25], kukreme: [0.90, 0.5, 0.04, 0.5], gecisUgultu: [0.78, 0.8, 0.04, 0.3], kayaGecis: [0.50, 0.14, 0.12, 0.12], vinlama: [0.42, 0.08, 0.1, 0.1],
-  evrim: [0.85, 0.5, 0, 0.45], seviye: [0.62, 0.3, 0, 0.4], gecis: [0.85, 1, 0, 0.35], kart: [0.55, 0.1, 0, 0.25], tik: [0.55, 0.03, 0.04, 0], sec: [0.60, 0.05, 0, 0.12], sinyal: [0.75, 0.2, 0, 0.6], kutuAl: [0.80, 0.3, 0, 0.3], yillar: [0.75, 1, 0, 0.35], harf: [0.85, 0.5, 0, 0.6], harfKisa: [0.70, 0.1, 0, 0.5], ufuk: [0.82, 1, 0, 0.1], duduk: [0.62, 1, 0, 0.9] };
+  evrim: [0.85, 0.5, 0, 0.45], seviye: [0.62, 0.3, 0, 0.4], gecis: [0.85, 1, 0, 0.35], kart: [0.55, 0.1, 0, 0.25], tik: [0.55, 0.03, 0.04, 0], sec: [0.60, 0.05, 0, 0.12], ufuk: [0.82, 1, 0, 0.1] };
 const KIS = { patlaDev: 0.34, bossOlum: 0.5, olum: 0.75, kukreme: 0.26, buyukIsin: 0.2, patlaBuyuk: 0.12, evrim: 0.3, gecisUgultu: 0.2, govde: 0.2, kalkanKir: 0.22 }; // büyük ses gelince müzik ve silah geri çekilir
-const ATES = new Set(['plazma', 'dron', 'isabet', 'fuze']), ATES_G = 0.96, SILAH = new Set(['lazer']), PATLAMA = new Set(['patla', 'patlaBuyuk', 'patlaDev', 'kayaBuyuk', 'metalKop']), TON = new Set(['seviye', 'kart', 'evrim', 'can', 'halka', 'sec', 'kilit', 'topla', 'harf', 'harfKisa', 'zamanAc']);
+const ATES = new Set(['plazma', 'dron', 'isabet', 'fuze']), ATES_G = 0.96, SILAH = new Set(['lazer']), PATLAMA = new Set(['patla', 'patlaBuyuk', 'patlaDev', 'kayaBuyuk', 'metalKop']), TON = new Set(['seviye', 'kart', 'evrim', 'can', 'halka', 'sec', 'kilit', 'topla', 'zamanAc']);
 const YIGIN = new Set(['dusmanAt', 'sek', 'metalCarp', 'tasTas', 'krit', 'kilit']); // sık gelince her biri biraz daha kısık çalar: saniyede 10 vuruş yaklaşık -4,5 dB
 const ENCOK = 40, PES = [0, 3, 5, 7, 10]; // aynı anda çalan ses sınırı; beş sesli dizi
 const YATAK = [[900, 0.20], [1500, 0.20], [560, 0.32], [380, 0.42]]; // sektörün ortam yatağı: süzgeç, düzey
@@ -42,19 +41,8 @@ export class Ses {
     this.yan = c.createConvolver(); this.yan.buffer = ir; this.yanG = g(0.62); bag(this.yan, suz('lowpass', 2300, 0.5), suz('highpass', 90), this.yanG, this.kulF); this.efY = g(1); this.muY = g(1); this.efY.connect(this.yan); this.muY.connect(this.yan);
     // sürekli sesler: motor, kuasar ışını, sektörün ortam yatağı
     this.motG = g(0); this.motF = suz('lowpass', 400); this.motP = c.createStereoPanner(); bag(this.motF, this.motG, this.motP, this.efB); this.kuG = g(0); this.kuG.connect(this.efS); this.yaF = suz('lowpass', 900); this.yaG = g(0); bag(this.yaF, this.yaG, this.efB); this.dongu = {};
-    this.saB = g(0.88); this.saB.connect(this.ana); // son sahnedeki saat: her şey susmuşken bile duyulur
     this.hazir = true; this.sesAyar(); this.adim = 0; this.sonraki = c.currentTime + 0.1; this.tz = 1; clearInterval(this.za); this.za = setInterval(() => this.sirala(), 25); if (!this.iz) this.muzik('baslik');
   }
-  // mutlak sessizlik (son sahne): saat dışında her şey, yankının kuyruğu bile susar
-  sustur(v, sn = 1.2) { this.susk = v; if (!this.hazir) return; const t = this.c.currentTime; for (const p of [this.efB, this.efA, this.muB, this.efY, this.muY, this.yanG]) if (v) p.gain.setTargetAtTime(0, t, sn / 3); if (!v) this.sesAyar(); }
-  // ezginin son notası: kelimenin DİN hecesi, Re majör, uzakta Fener'in düdüğü. Oyunda yalnız burada duyulur
-  sonNota() { if (!this.hazir) return; this.iz = { ...IZ.son }; this.izAd = 'bitti'; this.iz.sus = true; this.sustur(false); const t = this.c.currentTime + 0.25; hece(this, 4, t, 0.9); for (const [ad, m, g] of [['_pedal', 26, 0.5], ['_yayli', 50, 0.5], ['_yayliU', 57, 0.4], ['_yayliU', 62, 0.4], ['_yayliU', 66, 0.36], ['_cam', 74, 0.5]]) calgi(this, ad, m, t, 8, g, { atak: 1.1, birak: 4, kes: 2200, yan: 0.7 }); this._oynat(this.tampon('duduk'), t + 1.6, 0.34, 1, this.efB, 0.9, 0.3, 900); }
-  kelimeSoyle() { if (this.hazir && this.c.state === 'running') kelimeSoyle(this, this.c.currentTime + 0.05); }
-  anne(n) { if (this.hazir && this.c.state === 'running') anne(this, n, this.c.currentTime + 0.1); }
-  bitti() { return G.kayit?.bitis > 0; }
-  // Fener lambasının saat mekanizması: mutlak sessizlikte bile duyulur
-  saat(n) { if (this.hazir && this.c.state === 'running') for (const [u, g, kes, pan] of [[0, 1, 2600, -0.12], [0.031, 0.36, 1300, 0.3], [0.074, 0.22, 950, -0.4], [0.139, 0.13, 700, 0.2]]) this._oynat(this.tampon('_saat'), this.c.currentTime + u, (n % 2 ? 0.10 : 0.13) * g, n % 2 ? 0.8 : 0.9, this.saB, 0, pan, kes); } // ortak yankı o sırada susturulmuş; odayı üç yansıma verir
-
   // sesler açılışta Worker'da üretilir; Worker kurulamazsa kare kare ana iş parçacığında
   hazirla() {
     this.bek = SIRA.map(a => [a, 0]); for (const a of SIRA) for (let v = 1; v < TARIF[a][0]; v++) this.bek.push([a, v]);
@@ -71,8 +59,8 @@ export class Ses {
 
   // x, z (ya da konum vektörü) verilirse ses uzaya yerleşir: yön → sağ/sol, uzaklık → kısılma, tizlerin sönmesi ve daha çok yankı
   cal(ad, n = 0, x = 0, z) {
-    if (!this.hazir || this.c.state !== 'running') return; if (typeof x === 'object') { z = x.z; x = x.x; } if (ad === 'harf' && n) ad = 'harfKisa'; const A = AYAR[ad] || [0.5, 0.05, 0.03, 0.15], c = this.c, t = c.currentTime; if (t - (this.son[ad] ?? -9) < A[1] || (this.canli > ENCOK && A[0] < 0.55 && ad !== 'plazma')) return; const b = this.tampon(ad); if (!b) return; this.son[ad] = t; let yk = 1; if (YIGIN.has(ad)) { const q = (this.yig[ad] ||= { n: 0, t }); q.n = q.n * uss(t - q.t, 2) + 1; q.t = t; yk = 1 / (1 + 0.15 * (q.n - 1)); }
-    let hz = 1 + rnd(-A[2], A[2]); if (ad === 'topla') { this.zincir = t - (this.zT || 0) < 0.9 ? Math.min(9, this.zincir + 1) : 0; this.zT = t; n = this.zincir + 1; } if (n > 0 && (ad === 'topla' || ad === 'kilit' || ad === 'halka' || ad === 'harfKisa')) hz = Math.pow(2, (PES[(n - 1) % 5] + 12 * Math.floor((n - 1) / 5) - (ad === 'topla' ? 5 : 0)) / 12); if (TON.has(ad)) hz *= Math.pow(2, (this.iz?.kok || 0) / 12); // tonlu sesler müziğin perdesine uyar
+    if (!this.hazir || this.c.state !== 'running') return; if (typeof x === 'object') { z = x.z; x = x.x; } const A = AYAR[ad] || [0.5, 0.05, 0.03, 0.15], c = this.c, t = c.currentTime; if (t - (this.son[ad] ?? -9) < A[1] || (this.canli > ENCOK && A[0] < 0.55 && ad !== 'plazma')) return; const b = this.tampon(ad); if (!b) return; this.son[ad] = t; let yk = 1; if (YIGIN.has(ad)) { const q = (this.yig[ad] ||= { n: 0, t }); q.n = q.n * uss(t - q.t, 2) + 1; q.t = t; yk = 1 / (1 + 0.15 * (q.n - 1)); }
+    let hz = 1 + rnd(-A[2], A[2]); if (ad === 'topla') { this.zincir = t - (this.zT || 0) < 0.9 ? Math.min(9, this.zincir + 1) : 0; this.zT = t; n = this.zincir + 1; } if (n > 0 && (ad === 'topla' || ad === 'kilit' || ad === 'halka')) hz = Math.pow(2, (PES[(n - 1) % 5] + 12 * Math.floor((n - 1) / 5) - (ad === 'topla' ? 5 : 0)) / 12); if (TON.has(ad)) hz *= Math.pow(2, (this.iz?.kok || 0) / 12); // tonlu sesler müziğin perdesine uyar
     const k = G.kamera?.position, dx = x - (z === undefined || !k ? 0 : k.x), dz = z === undefined || !k ? 34 : k.z - z, u = Math.max(0, Math.hypot(dx, dz) - 24), uz = z === undefined ? 0 : u; let kes = 20000 * uss(uz, 1 / 80); if (dz < 0) kes = Math.min(kes, 4200); // arkada kalan ses boğuklaşır
     hz *= 0.55 + 0.45 * clamp(G.zaman, 0.3, 1); const kg = this._oynat(b, t, (yk * A[0]) / (1 + uz / 105), hz, ATES.has(ad) ? this.efA : SILAH.has(ad) ? this.efS : this.efB, A[3] * (1 + uz / 70), clamp(dx / (12 + Math.abs(dz) * 0.62), -1, 1) * 0.72, Math.max(700, kes));
     if (PATLAMA.has(ad)) { const P = this.pat = this.pat.filter(p => t - p.t < p.s); if (P.length && t - P.at(-1).t < 0.25) kg.gain.value *= P.length > 1 ? 0.45 : 0.62; if (P.length > 2) { const e = P.shift(); e.k.gain.cancelScheduledValues(t); e.k.gain.setTargetAtTime(e.g * 0.22, t, 0.03); } P.push({ k: kg, g: kg.gain.value, t, s: Math.min(1.6, b.duration * 0.6) }); } // aynı anda en çok üç patlama
@@ -87,11 +75,9 @@ export class Ses {
 
   muzik(ad) { const iz = IZ[ad]; if (this.izAd === ad) return; this.izAd = ad; this.iz = iz; this.adim = 0; if (this.hazir) this.sonraki = Math.max(this.sonraki, this.c.currentTime + 0.15); }
   boss(v) { this.bossMu = v; if (v) { this.bossOnce = this.izAd; IZ.boss.kok = this.iz?.kok || 0; this.muzik('boss'); } else this.muzik(this.bossOnce || 's0'); }
-  // kelimenin s. hâline eklenen hece. yeni: harf şimdi geldi, tam sesle; değilse uzaktan
-  kelime(s, yeni) { if (this.hazir && this.c.state === 'running') hece(this, Math.min(3, s), this.c.currentTime + (yeni ? 0.4 : 0.1), yeni ? 0.95 : 0.5); }
   sirala() {
     if (!this.hazir || !this.iz || this.c.state !== 'running') return; const c = this.c; if (this.sonraki < c.currentTime - 0.5) this.sonraki = c.currentTime + 0.05;
-    let n = 0; while (this.sonraki < c.currentTime + 0.14 && n++ < 8) { if (!this.iz.sus) this.vur(this.adim, this.sonraki); this.sonraki += 60 / (this.iz.bpm * (0.45 + 0.55 * this.tz)) / 4; this.adim++; }
+    let n = 0; while (this.sonraki < c.currentTime + 0.14 && n++ < 8) { this.vur(this.adim, this.sonraki); this.sonraki += 60 / (this.iz.bpm * (0.45 + 0.55 * this.tz)) / 4; this.adim++; }
   }
   vur(a, t) { vur(this, a, t); }
   davul(ad, t, g, yan = 0) { this._oynat(this.tampon(ad), t, g, (0.6 + 0.4 * this.tz) * rnd(0.985, 1.015), this.muB, yan); }

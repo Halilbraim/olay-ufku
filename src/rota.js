@@ -1,10 +1,10 @@
-// Rotalar: her koşuyu farklı yapan kısım. Bir tohumdan (seed) koşunun planı çıkar: hangi ayrımda hangi yollar, hangi karşılaşmalar, hangi olaylar.
+// Rotalar: her uçuşu farklı yapan kısım. Bir tohumdan (seed) uçuşun planı çıkar: hangi ayrımda hangi yollar, hangi karşılaşmalar, hangi olaylar.
 // Zorluk bütçeyle sabit tutulur: her sektörün toplam düşman canı BUTCE kadardır, yollar bunu paylaştırır. t(s) = karşılaşmanın zor()=1 iken toplam canı.
 import * as THREE from 'three';
 import { G } from './g.js';
 import { hedef, kaya, suru, mizrak, diken, kale, nisanci, tasiyici, enkaz, kapi, sandik, halkalar } from './dusman.js';
+import { miniPlan } from './mini.js';
 import { clamp, damp, rnd, pick, isaret, smooth, tohumlu, v3, TAU, rasgeleYon } from './yardimci.js';
-import { karaKutu } from './karakutu.js';
 
 const _a = v3(), _b = v3(), _c = v3(), _d = v3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), Z = v3(0, 0, 1), BIR = v3(1, 1, 1), M0 = new THREE.Matrix4();
 const daire = (r, n = 14, x = 0, y = 0) => Array.from({ length: n + 1 }, (_, i) => [x + Math.cos((i / n) * TAU) * r, y + Math.sin((i / n) * TAU) * r]);
@@ -65,7 +65,7 @@ export const YOLLAR = {
   labirent: { ad: 'Işın Labirenti', odul: 'Bomba enerjisi', soz: 'Işınların arasından geç ya da düğümleri vur.', teh: 2, renk: [1.6, 0.6, 3], hex: '#b99bff', butce: 0.86, tercih: ['kapilar', 'cift', 'sarmal'],
     sim: [[[-0.9, 0.9], [0.9, -0.9]], [[0.9, 0.9], [-0.9, -0.9]], daire(0.2, 6, 0.9, 0.9), daire(0.2, 6, -0.9, 0.9), daire(0.2, 6, 0.9, -0.9), daire(0.2, 6, -0.9, -0.9)],
     ortam(Y) { Y.kaya *= 1.3; }, ozelT: s => (5 + s) * DG, *ozel(Y, s, r) { const w = r() < 0.5 ? 1 : -1; halkalar(5 + (s > 1)); yield 4; kapi(2 + (s > 1), { faz: 0, w: 0.4 * w }); yield 3.4; kapi(3 + (s > 0 && s !== 2), { w: -0.7 * w }); yield 7; }, son() { sandik({ ganimet: { enerji: 2 } }); } },
-  sessiz: { ad: 'Sessiz Hat', odul: 'Gövde onarımı', soz: 'Telsiz susuyor. Soluklan.', teh: 1, renk: [0.4, 2.2, 1.0], hex: '#6fe8a8', butce: 0.42, tercih: ['cift', 'makas'],
+  sessiz: { ad: 'Sessiz Hat', odul: 'Gövde onarımı', soz: 'Düşman az. Soluklan.', teh: 1, renk: [0.4, 2.2, 1.0], hex: '#6fe8a8', butce: 0.42, tercih: ['cift', 'makas'],
     sim: [daire(0.95), [[-0.5, 0], [0.5, 0]], [[0, -0.5], [0, 0.5]]],
     ortam(Y) { Y.kaya *= 1.5; }, *ozel() { sandik({ x: -6, ganimet: { can: 1 } }); yield 3; halkalar(4); yield 3; sandik({ x: 7, ganimet: { can: 1, hurda: 3 } }); yield 6; } },
   filo: { ad: 'Filo Hattı', odul: 'En çok hurda', soz: 'Ağır zırhlılar yolu tutmuş.', teh: 3, renk: [3.1, 0.9, 0.18], hex: '#ff8a4a', butce: 1.18, tercih: ['kusatma', 'ikizKale', 'tasiyici', 'nisanciHat'],
@@ -76,9 +76,9 @@ export const YOLLAR = {
     *ozel(Y, s, r) { const x = r() < 0.5 ? 1 : -1; Y.kaya *= 1.2; anafor({ x: x * 7, y: 2 }); yield 9.5; anafor({ x: -x * 6, y: -1 }); yield 10.5; } },
 };
 
-// ------------------------------------------------------------------ koşu planı
+// ------------------------------------------------------------------ uçuş planı
 export class Plan {
-  constructor(tohum = (Math.random() * 1e9) | 0) { this.tohum = tohum; this.r = tohumlu(tohum); this.sonYol = []; this.sonKarsi = []; this.yol = []; const r = this.r, o = ['konvoy', 'kuyruklu', 'altin'].sort(() => r() - 0.5), a = r() < 0.5 ? 0 : 1, b = r() < 0.5 ? 2 : 3; this.olay = [0, 1, 2, 3].map(i => (i === a ? 'as1' : i === b ? 'as2' : o.pop())); this.as = { kacti: false, yendi: false }; }
+  constructor(tohum = (Math.random() * 1e9) | 0) { this.tohum = tohum; this.r = tohumlu(tohum); this.mini = miniPlan(tohumlu(tohum + 77)); this.sonYol = []; this.sonKarsi = []; this.yol = []; const r = this.r, o = ['konvoy', 'kuyruklu', 'altin'].sort(() => r() - 0.5), a = r() < 0.5 ? 0 : 1, b = r() < 0.5 ? 2 : 3; this.olay = [0, 1, 2, 3].map(i => (i === a ? 'as1' : i === b ? 'as2' : o.pop())); }
   // ayrımda sunulacak yollar: biri hafif, biri tehlikeli, gerisi arada. Son uçulan yol hemen sunulmaz, son görülenler seyrek gelir
   sun(s, n) {
     const r = this.r, son = this.yol.at(-1), uy = Object.keys(YOLLAR).filter(k => (YOLLAR[k].en || 0) <= s && k !== son), cek = f => { let l = uy.filter(k => f(YOLLAR[k].teh)); const y = l.filter(k => !this.sonYol.includes(k)); if (y.length && r() < 0.7) l = y; const k = l[(r() * l.length) | 0]; uy.splice(uy.indexOf(k), 1); return k; };
@@ -103,7 +103,7 @@ function araKat(Y, s, plan) { const r = plan.r, l = ['saganak', 'saganak', 'halk
 export function* parca(Y, s, plan, ad, butce) {
   const y = YOLLAR[ad]; ortamKur(Y, s); y.ortam?.(Y); let kalan = butce * y.butce; const ozelce = plan.r() < 0.5; let ozel = !!y.ozel; const t0 = Y.t; if (ozel) kalan -= y.ozelT?.(s) || 0;
   if (ozel && ozelce) { yield* y.ozel(Y, s, plan.r); ozel = false; }
-  for (let i = 0; i < 4 && kalan > butce * 0.14 && Y.t - t0 < 40; i++) { if (i < 2 && ad !== 'sessiz') araKat(Y, s, plan); const k = plan.karsi(s, kalan, y); if (!k) break; kalan -= KARSI[k].t(s); yield* plan.oyna(k, s); if (i === 0) { sandik(); karaKutu(); } if (ozel) { yield* y.ozel(Y, s, plan.r); ozel = false; } }
+  for (let i = 0; i < 4 && kalan > butce * 0.14 && Y.t - t0 < 40; i++) { if (i < 2 && ad !== 'sessiz') araKat(Y, s, plan); const k = plan.karsi(s, kalan, y); if (!k) break; kalan -= KARSI[k].t(s); yield* plan.oyna(k, s); if (i === 0) { sandik(); } if (ozel) { yield* y.ozel(Y, s, plan.r); ozel = false; } }
   if (ozel) yield* y.ozel(Y, s, plan.r); if (y.son && !G.oyuncu.olu) y.son(G.oyuncu); yield 1.5;
 }
 export function* doruk(Y, s, plan, butce) { ortamKur(Y, s); Y.kaya *= 1.2; const l = DORUK[s].filter(k => !plan.sonKarsi.slice(-2).includes(k)), k = l[(plan.r() * l.length) | 0]; const kalan = butce - KARSI[k].t(s); if (kalan > butce * 0.3) { const x = plan.karsi(s, kalan, null); if (x) yield* plan.oyna(x, s); } sandik({ ganimet: s > 1 ? { can: 1, enerji: 1 } : { can: 1, hurda: 3 } }); yield* plan.oyna(k, s); }

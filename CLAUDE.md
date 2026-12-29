@@ -3,17 +3,16 @@
 Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ardından `npm run build` çalıştır; oyuncu `dist/index.html` dosyasını açar.
 
 ## Akış
-`src/ana.js` her karede `adim(d)` (oyun) ve `resim(d)` (çizim) çağırır. Ortak durum `src/g.js` içindeki `G` nesnesidir, tarayıcıda `window.OYUN`. `G.kip`: `yukleniyor, baslik, hangar, acilis, oyun, seviye, duraklat, gecis, son, oldu`.
+`src/ana.js` her karede `adim(d)` (oyun) ve `resim(d)` (çizim) çağırır. Ortak durum `src/g.js` içindeki `G` nesnesidir, tarayıcıda `window.OYUN`. `G.kip`: `yukleniyor, baslik, hangar, oyun, seviye, duraklat, gecis, son, oldu`.
 
 | Dosya | İçerik |
 |---|---|
 | `sahne.js` | Sektör görünümleri (`BOLUMLER`) ve senaryolar. Senaryolar üreteçtir: `yield 2` iki saniye bekler |
-| `rota.js` | Koşu planı (`Plan`, tohumlu), 17 karşılaşma (`KARSI`), 8 yol (`YOLLAR`), yol ayrımı kapıları, anafor |
+| `rota.js` | Uçuş planı (`Plan`, tohumlu), 17 karşılaşma (`KARSI`), 8 yol (`YOLLAR`), yol ayrımı kapıları, anafor |
 | `olay.js` | Sürpriz olaylar: konvoy, kuyruklu yıldız, altın göktaşı, Kızıl As |
-| `hikaye.js` | Bütün hikâye metni: açılış, sektör replikleri (`u` = sektördeki yer, `t` = sonraki koşuların çeşitleri), boss sözleri, son sahne, 20 kara kutu kaydı |
-| `karakutu.js` | Toplanan kara kutu: yarım cümle, boss yenilince tamamlanır; "Yarım kalanlar" arşivi |
-| `muzik.js` | Annenin kelimesinin ezgisi (yaylı ve cam çalgıyla) ve Deniz'in çello cevabı |
-| `uzak.js` | Uzaktaki büyükler: parçalanmış Umut gezegeni ve dört boss'un dövüşten önce ufukta görünmesi; yalnız görüntü |
+| `mini.js` | Altı mini boss (`MINI`), sıraları (`miniPlan`), can çubuğu ve ödül (`takip`); Kızıl As da `takip` kullanır |
+| `muzik.js` | Sektör müzikleri ve bütün oyunu gezen dört notalık ezgi |
+| `uzak.js` | Uzaktaki büyükler: çatlak gezegen ve dört boss'un dövüşten önce ufukta görünmesi; yalnız görüntü |
 | `iskelet.js` | Geminin hareketli parçaları (kanat, dümen, fren, türbin, lüle yaprakları); oyuncu ve Kızıl As ortak kullanır |
 | `dusman.js` | Kayalar, düşmanlar, engeller |
 | `uzuv.js` | Düşmanların oynayan parçaları (pençe, çatal, bilezik, kapak, namlu) ve motor alevleri; yalnız görüntü |
@@ -32,8 +31,10 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 | `modeller.gen.js` | Üretilmiş dosya, elle düzenlenmez |
 
 ## Bilinmesi gerekenler
-- Bir sektörün akışı `sahne.js` içindeki `akis`: giriş, ayrım, yol, olay, ayrım, yol, doruk, boss. Uzunluğu `rota.js` içindeki `BUTCE` belirler.
-- Zorluk ayarı: `ORTAM[i].kaya` iki ortam kayası arasındaki süredir (küçülürse zorlaşır), `ARA` karşılaşmaların üstüne binen öbeklerdir. Değiştirince `test/kiyas.mjs` ile eski derlemeye karşı ölç; koşular arası sapma büyüktür, en az 8 koşu al.
+- Bir sektörün akışı `sahne.js` içindeki `akis`: giriş, ayrım, yol, mini boss, olay, ayrım, yol, mini boss, doruk, boss. Uzunluğu `rota.js` içindeki `BUTCE` belirler.
+- Zorluk ayarı: `ORTAM[i].kaya` iki ortam kayası arasındaki süredir (küçülürse zorlaşır), `ARA` karşılaşmaların üstüne binen öbeklerdir. Değiştirince `test/kiyas.mjs` ile eski derlemeye karşı ölç; uçuşlar arası sapma büyüktür, en az 8 uçuş al.
+- Seviye: son seviye `SON_SEVIYE` (40). Boss `BOSS_SEVIYE` (4), mini boss ve Kızıl As 1 tam seviye verir; ödül `silah.odul(p, n)` ile o anki seviyenin puanından hesaplanır, sabit sayı değildir. Ödülü artırırsan düşman canını (`zor()`, `bossCan`) da ölçerek ayarla.
+- Oyunda hikâye, telsiz ve replik yoktur; oyuncu istemedi, geri ekleme. Ekrana yalnız oynanışı anlatan kısa yazı konur.
 - Kayanın rengi sektör rengi × `ton`. Belli bir renk istiyorsan `olay.js` içindeki `tas(r, g, b)` kullan, sektör rengini geri böler.
 - `gok.js` içindeki `renk(hex)` bir vektör döndürür (`x, y, z`), `r, g, b` alanları yoktur. Yanlış alan NaN üretir, ekranda beyaz leke olarak görünür.
 - Blender'da aynı kalıptan başka renkte gemi: `Model.boya` sözlüğü. `boya` varken aşınmış kenar malzemesi kullanılmaz, yoksa kenarlar boyayı bastırır.
@@ -44,7 +45,7 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `ton` çarpanı 1'den küçükse kaya "arka plan" sayılır: kenar ışığı da kısılır. Vurulabilir kayaların tonunu düşürme, okunurluk bozulur.
 - Geçici vektörler (`_a`, `_b`, `_c`) modül içinde paylaşılır. Bir işleve parametre verirken klonla.
 - Otomatik kalite (`kaliteIzle`) önce ekranın tazeleme süresini ölçer, eşiği ona göre koyar: 60 Hz ekranda 16,7 ms yavaşlık sayılmaz. Düşürmek işe yaramazsa geri döner, kart rahatlayınca kaliteyi geri açar. Chrome bu laptopta Iris Xe'yi seçebilir, hız testi iki kartı da ölçer.
-- Ekrandaki yazılar (duyuru, ipucu, telsiz) oyun saatiyle akar: `sonra(ad, sn, iş)` kullan, `setTimeout` kullanma; yoksa duraklatmada ve kart ekranında akıp gider.
+- Ekrandaki yazılar (duyuru, ipucu) oyun saatiyle akar: `sonra(ad, sn, iş)` kullan, `setTimeout` kullanma; yoksa duraklatmada ve kart ekranında akıp gider.
 - `h.cik` yolunu bitirip uzaklaşan düşmandır, sayımlara girmez. `h.bagli` bir hedefi taşıyıcısına bağlar, ikisi birbirine çarpmaz. `yan: true` olan boss parçası can çubuğuna girmez.
 - Fizik: `h.serbest` olan hedefi motor taşır; `h.kinematik` olanı kendi senaryosu taşır, çarpışmada duvar gibi davranır. Kütle `YOGUN[tur]·r³`.
 - `h.firlat` son 4 saniyede savrulmuş cismi işaretler; yalnız bunların çarpışması hasar verir (bilardo).
@@ -53,11 +54,9 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - Kart ekranı kuralı: bekleyen seviye sayısı kadar açılır. `akis.mjs` bunu denetler.
 - GitHub Pages deponun kökünü yayımlar (Settings → Pages: `master`, `/`). Kökteki `index.html` Vite içindir; ham açılırsa `<!--ham-->` parçası `dist/index.html`'e geçirir, Vite o parçayı siler (`vite.config.js`).
 - `?sektor=2` adres eki oyunu 3. sektörden başlatır.
-- `G.test` bayrakları: `tohum`, `yol`, `olay`, `olumsuz`, `bossaGec`, `kartSec`, `bot`, `sakar`, `elle`, `sessiz`, `yazi`, `hikaye`, `iz`, `iz2`. `G.test` varken kayıt yazılmaz; hikâye yalnız `hikaye` açıkken akar, `yazi` ise `cek.mjs`'in duyuruları gizlemesini kapatır.
-- Hikâyenin omurgası tek kelimedir: GEL, GELM, GELME, GELMES, GELMESEYDİN. Kelimeyi, Fener'deki yılları ya da Deniz'in yaşını değiştirirsen `hikaye.js`, `muzik.js` ve son sahne birlikte değişmeli.
-- Replik konuşanın üstüne binmez: `soyle(..., { bekle: 1 })` sırasını bekler. Yeni replikten sonra `node test/hikaye.mjs -v` çalıştır.
+- `G.test` bayrakları: `tohum`, `yol`, `olay`, `olumsuz`, `bossaGec`, `kartSec`, `bot`, `sakar`, `elle`, `sessiz`, `yazi`, `mini`, `iz`, `iz2`. `G.test` varken kayıt yazılmaz; `mini` bütün mini boss'ları adı verilene çevirir, `yazi` ise `cek.mjs`'in duyuruları gizlemesini kapatır.
 - `sentez.js` içindeki `fm()` iki kanal döndürür, zarfı `Z(fm(...), zarf)` ile verilir; `zarf(cift(...))` tek kanal içindir, karıştırılırsa NaN çıkar.
-- Yapay insan sesi, dublaj ve koro kullanılmaz; telsiz yalnız yazıdır. `plazma`, `dron`, `isabet`, `fuze` ilk sürümün hesabıdır (tarifte dördüncü değer `1`, `ses.js` içinde `ATES` kanalı); değiştirme.
+- Yapay insan sesi, dublaj ve koro kullanılmaz. `plazma`, `dron`, `isabet`, `fuze` ilk sürümün hesabıdır (tarifte dördüncü değer `1`, `ses.js` içinde `ATES` kanalı); değiştirme.
 - Kalkanın balonu çizilmez. `Oyuncu.catla(yer, yarıçap)` yalnız kalkan darbe alınca küçük bir cam çatlağı açar; atılırken ve dolarken hiçbir şey görünmez.
 - `ciz` çağrısında `fx[3]` (w) eksi verilirse cisim uzak siste kaybolmaz; yalnız `uzak.js` kullanır.
 - `uret.ps1 -Onizle` önizleme çizerken takılabiliyor. Tek model için: `blender -b --factory-startup -P blender\modeller.py -- <ad>`, ardından `npm run modeller`.
@@ -70,11 +69,11 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `test/iscisiz.mjs` Worker engelliyken sesler üretiliyor mu (`npm test` içinde değildir)
 - `test/akis.mjs` gerçek fare/klavye ile menüden Yeni Döngü'ye
 - `test/evrim.mjs` 5 evrim ve tam donanım, 3 gemi, bosslu ve bosssuz
-- `test/rota.mjs` bütün yollar, olaylar ve karşılaşmalar baştan sona; koşular farklı mı (dört tarayıcı açar, `npm test` onu en sona bırakır)
+- `test/rota.mjs` bütün yollar, olaylar ve karşılaşmalar baştan sona; uçuşlar farklı mı (dört tarayıcı açar, `npm test` onu en sona bırakır)
 - `test/hatalar.mjs` oynarken bulunmuş hataların geri gelmediği: menüler, yazılar, kalite, enkaz, kanat izi (üç tarayıcı açar)
 - `test/telefon.mjs` dört telefon boyunda göstergeler üst üste biniyor mu, düğmeler sığıyor mu; kareleri `test/cikti/tel_*.jpg`
 - `test/kiyas.mjs <eski adres|-> [tur] [olumsuz|olumlu]` zorluğu eski derlemeyle karşılaştırır (`npm test` içinde değildir)
-- `test/hikaye.mjs [sektör] [-v]` dört sektörde replikler üst üste biniyor mu, okunacak kadar kalıyor mu
+- `test/mini.mjs` her mini boss, Kızıl As ve dört boss yenilebiliyor ve seviyesini veriyor mu; seviye 40'ta duruyor mu (beş tarayıcı açar)
 - `test/dinle.mjs <oyun|boss|son> <klasör> <sektör> <sn>` oyunun gerçek karışımını WAV olarak kaydeder; `test/olc.mjs <wav>` düzeyini ve bant dağılımını yazar (`npm test` içinde değildir)
 - `test/ses.mjs` efekt ve müzik düzeyi, kırpılma
 - `test/denge.mjs olumlu 4 0 0.25` sakar botla denge dökümü

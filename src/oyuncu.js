@@ -1,6 +1,7 @@
 // Oyuncu gemisi: hareket, nişan, atılma, kalkan, zaman genleşmesi
 import * as THREE from 'three';
 import { G } from './g.js';
+import { GUC } from './dusman.js';
 import { GEMILER } from './yukseltme.js';
 import { Iskelet } from './iskelet.js';
 import { clamp, damp, rnd, v3, TAU, lerp } from './yardimci.js';
@@ -77,8 +78,9 @@ export class Oyuncu {
 
   hasar(m, yon, tur = '') { // true: hasar işledi
     if (this.olu || this.dokunulmaz > 0 || G.kip !== 'oyun') return false;
+    m *= (1 + G.dongu * 0.35) * GUC.vur[G.sektor];
     if (G.test?.olumsuz) { const a = (G.test.alinan ??= {}); a[tur] = (a[tur] || 0) + m; this.dokunulmaz = 0.55; return false; }
-    m *= 1 + G.dongu * 0.35; G.ist.hasar += m; this.shBekle = this.S.shBekle; this.vurus = 0; G.hasarEfekt = Math.min(1, 0.35 + m / 45); G.sarsinti = Math.min(1.2, G.sarsinti + 0.28 + m / 60);
+    G.ist.hasar += m; this.shBekle = this.S.shBekle; this.vurus = 0; G.hasarEfekt = Math.min(1, 0.35 + m / 45); G.sarsinti = Math.min(1.2, G.sarsinti + 0.28 + m / 60);
     if (yon && this.sh > 0) this.catla(yon, this.sh <= m ? 2.3 : 1.45); // kırılırken çatlak büyür
     G.kombo = Math.floor(G.kombo * 0.5);
     if (this.sh > 0) {

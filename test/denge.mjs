@@ -1,5 +1,5 @@
 // Denge testi: botlar oyunu baştan sona hızlandırılmış oynar, süre/seviye/hasar dökümü verir.
-//   node test/denge.mjs [olumsuz|olumlu] [koşu sayısı] [sektör]     (aynı anda en çok 4 Chrome)
+//   node test/denge.mjs [olumsuz|olumlu] [uçuş sayısı] [sektör]     (aynı anda en çok 4 Chrome)
 import { ac, BOT } from './tarayici.mjs';
 const [kipi = 'olumsuz', n = '3', bas = '0', sakar = '0', hangar = '{}'] = process.argv.slice(2);
 const kos = async i => {
@@ -15,6 +15,6 @@ const kos = async i => {
       return { kayit, kip: G.kip, yer: `S${G.sektor + 1} ${G.yonetmen.asama} ${G.boss ? G.boss.ad + ' %' + Math.round((100 * G.boss.hp) / G.boss.mhp) : ''}`, sure: Math.round(G.ist.sure), sv: G.don.seviye, skor: G.skor, hurda: Math.round(G.hurda), tur: Object.fromEntries(Object.entries(G.test.alinan || {}).map(([a, b]) => [a, Math.round(b)])), kart: G.don.kart, isabet: Math.round((100 * G.ist.isabet) / Math.max(1, G.ist.atis)) + '%', ortMs: ((performance.now() - t0) / (t * 60)).toFixed(2), enUzun: enUzun.toFixed(0), hata: G.hata.slice(0, 2) };
     }, BOT, kipi === 'olumsuz', +bas, +sakar, hangar);
   } catch (e) { r = { cokme: String(e).slice(0, 600) }; }
-  await b.close(); console.log(`--- koşu ${i + 1} (${((Date.now() - t0) / 1000).toFixed(0)} sn)\n` + (r.kayit || []).join('\n')); delete r.kayit; console.log(JSON.stringify(r)); if (hata.length) console.log([...new Set(hata)].slice(0, 2).join('\n').slice(0, 1500));
+  await b.close(); console.log(`--- uçuş ${i + 1} (${((Date.now() - t0) / 1000).toFixed(0)} sn)\n` + (r.kayit || []).join('\n')); delete r.kayit; console.log(JSON.stringify(r)); if (hata.length) console.log([...new Set(hata)].slice(0, 2).join('\n').slice(0, 1500));
 };
 await Promise.all(Array.from({ length: Math.min(4, +n) }, (_, i) => kos(i)));

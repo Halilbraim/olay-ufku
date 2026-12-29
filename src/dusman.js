@@ -12,7 +12,9 @@ export const KIZIL = [1, 0.13, 0.10], MAGENTA = [3.2, 0.35, 0.75], TURUNCU = [3.
 export function bak(q, dir, yatis = 0) { _m.lookAt(SIFIR, dir, Y); q.setFromRotationMatrix(_m); if (yatis) q.multiply(_q.setFromAxisAngle(ZP, yatis)); return q; }
 const oyuncuyaBak = (h, dt, l = 5, yatis = 0) => { _a.copy(G.oyuncu.p).sub(h.p).normalize(); bak(_q2, _a, yatis); h.q.slerp(_q2, 1 - Math.exp(-l * dt)); };
 const _q2 = new THREE.Quaternion();
-export const zor = () => 1 + G.sektor * 0.5 + G.dongu * 1.3 + (G.ilerleme || 0) * 0.35;
+// Gemi uçuş boyunca 40 seviyeye kadar güçlenir; düşmanın sektöre göre fazladan canı (can), boss canı (boss), mini boss canı (mini) ve vuruş gücü (vur) onu karşılar. Değiştirince test/kiyas.mjs ile ölç
+export const GUC = { can: [1, 1.22, 1.5, 1.75], boss: [1, 1.35, 1.7, 1.95], mini: [1.1, 1.5, 1.75, 1.9], vur: [1, 1.1, 1.2, 1.28] };
+export const zor = () => (1 + G.sektor * 0.5 + G.dongu * 1.3 + (G.ilerleme || 0) * 0.35) * GUC.can[G.sektor];
 
 export function hedef(o) {
   const h = { tur: 'dusman', ad: 'sinek', p: v3(), v: v3(), q: new THREE.Quaternion(), r: 1, hp: 10, s: 1, fx: [0, 0, 1, 0], ton: KIZIL, skor: 10, xp: 1, dogum: 1, temas: 20, t: 0, olu: false, ...o };
@@ -50,7 +52,7 @@ function kayaKirildi(h) {
 }
 
 // ------------------------------------------------------------------ yok olma ortak
-function patla(b, renk = [6, 1.6, 0.5], ad = 'patla') { return h => { const v = h.hiz || h.v; G.efekt.patlama(h.p, b, renk, 8); G.fizik.dagit(h.ad, h.p, h.q, h.s, { v, av: h.av, guc: 9 + b * 2, ton: h.ton, sic: 0.9, isi: 1, omur: 0.8 + b * 0.25 }); uzuvKop(h, 9 + b * 2); G.fizik.kirinti(METAL, h.p, 3 + b * 3, b * 1.1, { v, sic: 1.1, guc: 16 }); G.ses.cal(ad, 0, h.p); if (b > 1.6) G.ses.cal('metalKop', 0, h.p); if (b > 1.6) { G.hat.sok(h.p, 0.25 + b * 0.12); G.sarsinti = Math.min(1.1, G.sarsinti + 0.15 * b); } }; }
+export function patla(b, renk = [6, 1.6, 0.5], ad = 'patla') { return h => { const v = h.hiz || h.v; G.efekt.patlama(h.p, b, renk, 8); G.fizik.dagit(h.ad, h.p, h.q, h.s, { v, av: h.av, guc: 9 + b * 2, ton: h.ton, sic: 0.9, isi: 1, omur: 0.8 + b * 0.25 }); uzuvKop(h, 9 + b * 2); G.fizik.kirinti(METAL, h.p, 3 + b * 3, b * 1.1, { v, sic: 1.1, guc: 16 }); G.ses.cal(ad, 0, h.p); if (b > 1.6) G.ses.cal('metalKop', 0, h.p); if (b > 1.6) { G.hat.sok(h.p, 0.25 + b * 0.12); G.sarsinti = Math.min(1.1, G.sarsinti + 0.15 * b); } }; }
 const METAL = ['hurda1', 'hurda2', 'hurda3', 'hurda4'], elitle = (h, elit) => { if (!elit) return h; h.hp *= 3.2; h.mhp = h.hp; h.s *= 1.45; h.r *= 1.4; h.skor *= 4; h.xp = h.xp * 3 + 2; h.ton = [1.3, 0.75, 0.1]; h.ganimet = { [Math.random() < 0.5 ? 'can' : 'enerji']: 1, hurda: 4 }; h.elit = true; return h; };
 const mermiHiz = () => 40 + G.sektor * 4 + G.dongu * 8;
 

@@ -12,7 +12,7 @@ const _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4(), KS = 1.9;
 // ================================================================== 1. ÖĞÜTÜCÜ
 class Ogutucu extends Boss {
   constructor() {
-    super('ÖĞÜTÜCÜ', 'Kuşağı yiyen maden makinesi'); this.S = 2.15; this.boy = 18; this.a = 0; this.w = 0.16; this.dis = 0; this.agiz = 0;
+    super('ÖĞÜTÜCÜ', 'Pençelerini kır, sonra çekirdeğe vur'); this.S = 2.15; this.boy = 18; this.a = 0; this.w = 0.16; this.dis = 0; this.agiz = 0;
     this.ceneA = 0; this.kol = [0, 1, 2, 3].map(i => this.ekle({ ad: 'ogutucu_alt', tur: 'parca', hp: 430, r: 3.5, i, ton: [1.2, 0.55, 0.1], ganimet: { hurda: 4 }, kok: v3(), dir: v3(), bas: v3(), bv: v3(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), tep: 0, vuruldu: (h, d) => h.bv.add(rasgeleYon(_d).multiplyScalar(Math.min(22, d * 0.12))), oldu: h => { G.efekt.patlama(h.p, 4.5, [7, 2.6, 0.6]); G.silah.kirinti(h.p, 26, 4); G.fizik.dagit('ogutucu_alt', h.dir, h.q2, KS, { v: h.bv, guc: 12, ton: h.ton, sic: 1.2, omur: 1.5, patla: h.p }); G.fizik.dagit('ogutucu_ust', h.kok, h.q1, KS, { guc: 9, ton: h.ton, sic: 0.8, omur: 1.4 }); G.ses.cal('metalKop', 0, h.p); G.hat.sok(h.p, 0.8); G.ses.cal('patlaBuyuk', 0, h.p); G.yavas = 0.25; G.sarsinti = 1; }, ciz: () => {} }));
     this.cek = this.ekle({ ad: 'cekirdek', tur: 'cekirdek', hp: 2500, r: 5.2, kapali: true, ton: [1.4, 0.5, 0.08], xp: 0, ciz: () => {}, oldu: () => {} }); this.bitirKur(); this.s = this.senaryo();
   }
@@ -59,7 +59,7 @@ class Ogutucu extends Boss {
 // ================================================================== 3. AMİRAL GEMİSİ
 class Amiral extends Boss {
   constructor() {
-    super('KARA SANCAK', 'Yanan filonun amiral gemisi'); this.S = 1.45; this.boy = 34; this.p.set(-150, -4, -210); this.yaw = Math.PI / 2; this.hy = Math.PI / 2; this.faz = 1; this.doldur = 0;
+    super('KARA SANCAK', 'Önce kalkan düğümlerini vur'); this.S = 1.45; this.boy = 34; this.p.set(-150, -4, -210); this.yaw = Math.PI / 2; this.hy = Math.PI / 2; this.faz = 1; this.doldur = 0;
     const T = (l, i) => this.ekle({ ad: 'taret', tur: 'parca', yan: true /* taretler can çubuğuna girmez: gemi onlar dururken de yenilir */, yerel: v3(...l), hp: 150, r: 2.5, s: 2.1, ton: [1.1, 0.15, 0.1], bek: 1 + i * 0.35, xp: 4, ganimet: { hurda: 2 }, i, ciz: h => { if (this.bitis) return false; G.cizim.ciz('taret', h.p, h.q, h.s, h.fx, h.ton); }, oldu: h => { G.efekt.patlama(h.p, 3, [7, 2.2, 0.5]); G.silah.kirinti(h.p, 14, 2.6, null, [0.25, 0.2, 0.2]); G.ses.cal('patlaBuyuk', 0, h.p); G.sarsinti = Math.min(1, G.sarsinti + 0.4); }, guncelle: (h, dt) => { bak(_q, _a.copy(G.oyuncu.p).sub(h.p).normalize()); h.q.slerp(_q, 1 - Math.exp(-5 * dt)); if (!this.olu && this.t > 5 && !this.sus) taretAt(h, dt, 3.1); } });
     this.tar = [[0, 4.1, -18], [0, 4.4, -9], [0, 4.6, 1], [6.1, 1.5, -10], [6.4, 1.5, 0], [6.6, 1.6, 10], [6.2, -2.4, -5], [6.5, -2.4, 6]].map(T);
     this.jen = [[0, 8.5, -4], [0, -7.5, -6], [2, 12.8, 15]].map((l, i) => this.ekle({ ad: 'kapi_dugum', tur: 'parca', yerel: v3(...l), hp: 330, r: 3.4, s: 2.3, i, ton: [0.4, 0.9, 2], xp: 8, ganimet: { hurda: 3 }, oldu: h => { G.efekt.patlama(h.p, 4.5, [2, 3.4, 7]); G.hat.sok(h.p, 0.9); G.ses.cal('patlaBuyuk', 0, h.p); G.yavas = 0.25; } }));
@@ -70,7 +70,7 @@ class Amiral extends Boss {
   bitti() { return this.top.olu; }
   dagil() { _a.set(0, 0, 4).applyQuaternion(this.q).add(this.p); G.fizik.dagit('amiral', this.p, this.q, this.S, { guc: 13, ton: [1.3, 0.22, 0.12], sic: 1.6, isi: 1, omur: 2.4, patla: _a.clone() }); }
   hareket(dt) {
-    if (this.faz === 1 && this.jen.every(j => j.olu)) { this.faz = 2; this.hy = Math.PI; this.top.kapali = false; this.gec = 1; G.hikaye.olay('faz2'); G.ui.duyuru('KALKAN DÜŞTÜ', 'Ana top açıkta: burnuna ateş et', 'uyari'); G.ses.cal('kalkanKir', 0, this.p); this.s = this.senaryo(); this.bekle = 3.2; this.isinlar.length = 0; }
+    if (this.faz === 1 && this.jen.every(j => j.olu)) { this.faz = 2; this.hy = Math.PI; this.top.kapali = false; this.gec = 1; G.ui.duyuru('KALKAN DÜŞTÜ', 'Ana top açıkta: burnuna ateş et', 'uyari'); G.ses.cal('kalkanKir', 0, this.p); this.s = this.senaryo(); this.bekle = 3.2; this.isinlar.length = 0; }
     const f2 = this.faz === 2; _a.set(f2 ? Math.sin(this.t * 0.35) * 11 : Math.sin(this.t * 0.22) * 26, f2 ? 3 + Math.sin(this.t * 0.5) * 4 : -3 + Math.sin(this.t * 0.4) * 3, f2 ? -118 : -104); if (this.olu) _a.set(this.p.x, this.p.y - 12, -120);
     for (const k of ['x', 'y', 'z']) this.p[k] = damp(this.p[k], _a[k], this.t < 6 ? 0.75 : 1.1, dt); this.yaw = damp(this.yaw, this.hy, 0.95, dt); this.q.setFromAxisAngle(Y, this.yaw).multiply(_q.setFromAxisAngle(Z, Math.sin(this.t * 0.5) * 0.05 + (this.olu ? this.olum * 0.12 : 0)));
     for (const h of this.parca) if (h.yerel) h.p.copy(h.yerel).multiplyScalar(this.S).applyQuaternion(this.q).add(this.p); this.doldur = damp(this.doldur, this.yuk ? 1 : 0, 3, dt); this.top.zirh = this.yuk ? 0 : 0.35;
@@ -95,7 +95,7 @@ class Amiral extends Boss {
 // ================================================================== 4. TEKİLLİK GÖZÜ
 class Goz extends Boss {
   constructor() {
-    super('TEKİLLİK GÖZÜ', 'İlk Işık\'ın gözcüsü'); this.S = 2.15; this.boy = 18; this.p.set(0, 5, -460); this.faz = 1; this.hl = [0, 0, 0]; this.kuyu = []; this.titre = 0; this.kap = 0; this.kirp = 6;
+    super('TEKİLLİK GÖZÜ', 'Plakaların arasından göze ateş et'); this.S = 2.15; this.boy = 18; this.p.set(0, 5, -460); this.faz = 1; this.hl = [0, 0, 0]; this.kuyu = []; this.titre = 0; this.kap = 0; this.kirp = 6;
     this.goz = this.ekle({ ad: 'goz_kure', tur: 'cekirdek', hp: 5200, r: 7.0, zirh: 0.15, ton: [1.6, 0.85, 0.25], xp: 0, ciz: () => {}, oldu: () => {} }); this.plaka = []; this.plakaKur(8); this.bitirKur(); this.s = this.senaryo();
   }
   plakaKur(n) { for (let i = 0; i < n; i++) this.plaka.push(this.ekle({ ad: 'goz_plaka', tur: 'parca', yan: true, hp: 130, r: 3.6, i, n, ton: [1.6, 0.85, 0.25], xp: 2, skor: 120, ciz: h => { if (!this.bitis) { bak(_q, Z, h.a + Math.PI / 2); G.cizim.ciz('goz_plaka', h.p, _q, 1.5, h.fx, h.ton); } }, oldu: h => { G.efekt.patlama(h.p, 2.6, [6, 3.4, 1]); G.silah.kirinti(h.p, 14, 3, null, [0.12, 0.12, 0.14]); G.ses.cal('patlaBuyuk', 0, h.p); } })); }

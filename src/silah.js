@@ -6,7 +6,7 @@ import { itme } from './fizik.js';
 
 const METAL = ['hurda1', 'hurda2', 'hurda3', 'hurda4'], _i = v3(), _a = v3(), _b = v3(), _c = v3(), _d = v3(), _q = new THREE.Quaternion(), Z = v3(0, 0, -1), Y = v3(0, 1, 0);
 const PLAZMA = [0.45, 1.75, 2.7], KRIT = [3.4, 2.1, 0.55], FUZE = [3.2, 1.7, 0.5];
-export const ESYA = { xp: { r: [0.95, 1.9, 0.28], s: 0.42 }, hurda: { r: [2.4, 1.35, 0.25], s: 0.5 }, can: { r: [0.35, 2.4, 1.0], s: 0.85 }, enerji: { r: [1.7, 0.7, 2.6], s: 0.85 } };
+export const ESYA = { oz: { r: [1.7, 3.1, 0.4], s: 1.0 }, xp: { r: [0.95, 1.9, 0.28], s: 0.42 }, hurda: { r: [2.4, 1.35, 0.25], s: 0.5 }, can: { r: [0.35, 2.4, 1.0], s: 0.85 }, enerji: { r: [1.7, 0.7, 2.6], s: 0.85 } };
 
 export class Silah {
   constructor() { this.sifirla(); this.dq = new THREE.Quaternion(); }
@@ -14,6 +14,8 @@ export class Silah {
     this.mermi = []; this.fuze = []; this.kilit = []; this.sira = []; this.esya = []; this.sarj = G.don?.S.kilit || 4; this.atis = 0; this.kilitBekle = 0; this.kilitle = false; this.tekillik = null; this.dronlar = []; this.lazerT = 0; this.lazerA = 0; this.meteorT = 0; this.bicakA = 0; this.sayac = 0; this.oldurSay = 0; this.kuasarT = 0; G.mermiler.length = 0;
   }
 
+  // boss ve mini boss ödülü: toplamı n tam seviye eden iri kristaller. Önce saçılır, sonra sırayla gemiye akarlar
+  odul(p, n, r = 4) { const k = 6 + n * 2, xp = G.don.seviyeXp(n) / k; for (let i = 0; i < k; i++) { rasgeleYon(_a).multiplyScalar(r * 0.6 + rnd(0.2, 1)); this.esya.push({ tip: 'oz', n: xp, p: p.clone().add(_a), v: _a.clone().multiplyScalar(rnd(3, 6)), t: 0, gec: 0.7 + i * 0.08, q: rasgeleQuat(), w: rnd(1, 4), cek: true }); } }
   // --------------------------------------------------------------- hasar
   vur(h, d, nokta, o = {}) { // o: krit, alan, sessiz, tur
     if (h.olu || h.dogum > 0.35 || h.kapali) { if (h.kapali && nokta && !o.sessiz) { G.efekt.carpma(nokta, [1.2, 1.4, 1.8], 2, 9); if (Math.random() < 0.3) G.ses.cal('sek', 0, nokta); } return 0; }
@@ -157,14 +159,14 @@ export class Silah {
     // eşyalar
     for (let i = this.esya.length - 1; i >= 0; i--) {
       const e = this.esya[i]; e.t += dt; _a.copy(o.p).sub(e.p); const u = _a.length(), C = S.cekim * (e.tip === 'xp' ? 1 : 1.35);
-      if (!o.olu && e.t > 0.25 && (u < C || e.cek)) { e.cek = true; e.v.lerp(_a.normalize().multiplyScalar(48 + e.t * 22), 1 - Math.exp(-9 * dtO)); } else { e.v.multiplyScalar(Math.exp(-2.2 * dt)); e.p.z += Math.min(26, 10 + e.t * 12) * dt; if (Math.abs(e.p.x) > G.sinir.x) e.p.x = damp(e.p.x, Math.sign(e.p.x) * (G.sinir.x - 2), 1.6, dt); if (e.p.y > G.sinir.y1 || e.p.y < G.sinir.y0) e.p.y = damp(e.p.y, clamp(e.p.y, G.sinir.y0 + 1, G.sinir.y1 - 1), 1.6, dt); }
-      e.p.addScaledVector(e.v, e.cek ? dtO : dt); if (u < 1.9 && e.cek) { this.topla(e); this.esya.splice(i, 1); continue; } if (e.p.z > 12) { this.esya.splice(i, 1); continue; }
+      if (!o.olu && e.t > (e.gec || 0.25) && (u < C || e.cek)) { e.cek = true; e.v.lerp(_a.normalize().multiplyScalar(48 + e.t * 22), 1 - Math.exp(-9 * dtO)); } else { e.v.multiplyScalar(Math.exp(-2.2 * dt)); e.p.z += Math.min(26, 10 + e.t * 12) * dt; if (Math.abs(e.p.x) > G.sinir.x) e.p.x = damp(e.p.x, Math.sign(e.p.x) * (G.sinir.x - 2), 1.6, dt); if (e.p.y > G.sinir.y1 || e.p.y < G.sinir.y0) e.p.y = damp(e.p.y, clamp(e.p.y, G.sinir.y0 + 1, G.sinir.y1 - 1), 1.6, dt); }
+      e.p.addScaledVector(e.v, e.cek ? dtO : dt); if (u < 1.9 && e.cek && e.t > (e.gec || 0)) { this.topla(e); this.esya.splice(i, 1); continue; } if (e.p.z > 12 && e.tip !== 'oz') { this.esya.splice(i, 1); continue; }
       const T = ESYA[e.tip]; _q.setFromAxisAngle(_b.set(0, 1, 0), G.t * e.w); _q.multiply(e.q); G.cizim.ciz('kristal', e.p, _q, T.s * (1 + Math.sin(G.t * 5 + e.w) * 0.08), undefined, T.r);
-      if (e.tip === 'can' || e.tip === 'enerji') { _b.copy(e.p); _b.y += 2.2; _c.copy(e.p); _c.y -= 2.2; E.cizgi(_b, _c, 0.12, T.r[0], T.r[1], T.r[2], 2, 0.8); }
+      if (e.tip === 'can' || e.tip === 'enerji' || e.tip === 'oz') { _b.copy(e.p); _b.y += 2.2; _c.copy(e.p); _c.y -= 2.2; E.cizgi(_b, _c, 0.12, T.r[0], T.r[1], T.r[2], 2, 0.8); }
     }
   }
   topla(e) {
-    const o = G.oyuncu; if (e.tip === 'xp') { G.ses.cal('topla'); if (G.don.xpEkle(1)) G.seviyeAtla(); } else if (e.tip === 'hurda') { const n = G.don.S.kazanc; G.hurda += n; G.ses.cal('hurda'); } else if (e.tip === 'can') { o.onar(22); G.ses.cal('can'); G.ui.yaziPatla(o.p, '+22 GÖVDE', 'iyi'); } else { o.kutle = Math.min(1, o.kutle + 0.34); o.zaman = G.don.S.zamanMax; G.ses.cal('can'); G.ui.yaziPatla(o.p, 'ENERJİ', 'enerji'); }
+    const o = G.oyuncu; if (e.tip === 'xp' || e.tip === 'oz') { G.ses.cal('topla'); if (G.don.xpEkle(e.n || 1)) G.seviyeAtla(); } else if (e.tip === 'hurda') { const n = G.don.S.kazanc; G.hurda += n; G.ses.cal('hurda'); } else if (e.tip === 'can') { o.onar(22); G.ses.cal('can'); G.ui.yaziPatla(o.p, '+22 GÖVDE', 'iyi'); } else { o.kutle = Math.min(1, o.kutle + 0.34); o.zaman = G.don.S.zamanMax; G.ses.cal('can'); G.ui.yaziPatla(o.p, 'ENERJİ', 'enerji'); }
     G.efekt.bulut(o.p, 0, 0, 0, ESYA[e.tip].r.map(x => x * 0.35), 0.2, 0.8, 2, 0);
   }
 }

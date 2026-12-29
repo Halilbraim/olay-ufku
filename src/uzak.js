@@ -1,5 +1,5 @@
 // Uzaktaki büyükler: her sektörün boss'u, dövüşten çok önce ufukta kendi işini yaparken görülür. Yalnız görüntü; vurulmaz, çarpmaz.
-//   0 Umut: Öğütücü'nün yediği gezegen, sonra kayaları öğütmeye devam eden Öğütücü   1 Leviathan: buzların arkasından geçen gölge
+//   0 Çatlak gezegen: Öğütücü'nün yediği dünya, sonra kayaları öğütmeye devam eden Öğütücü   1 Leviathan: buzların arkasından geçen gölge
 //   2 Kara Sancak: yanımızda süzülür, sonra öne geçip bekler                          3 Göz: karanlıkta açılır, gemiyi izler
 import * as THREE from 'three';
 import { G } from './g.js';

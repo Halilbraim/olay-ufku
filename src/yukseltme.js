@@ -48,18 +48,24 @@ export const HANGAR = {
   atis: { ad: 'Soğutma kanalı', yazi: 'Atış hızı +%4', max: 5, fiyat: 80 },
   miknatis: { ad: 'Çekim bobini', yazi: 'Toplama alanı +%15', max: 4, fiyat: 40 },
   kazanc: { ad: 'Hurda işleyici', yazi: 'Toplanan hurda +%12', max: 5, fiyat: 70 },
-  zar: { ad: 'Kart yenileme', yazi: 'Koşu başına +1 yenileme hakkı', max: 3, fiyat: 110 },
-  hazir: { ad: 'Ön donanım', yazi: 'Koşuya +1 kartla başla', max: 2, fiyat: 240 },
-  dirilis: { ad: 'Yedek reaktör', yazi: 'Koşuda bir kez yarım gövdeyle dirilirsin', max: 1, fiyat: 450 },
+  zar: { ad: 'Kart yenileme', yazi: 'Uçuş başına +1 yenileme hakkı', max: 3, fiyat: 110 },
+  hazir: { ad: 'Ön donanım', yazi: 'Uçuşa +1 kartla başla', max: 2, fiyat: 240 },
+  dirilis: { ad: 'Yedek reaktör', yazi: 'Uçuşta bir kez yarım gövdeyle dirilirsin', max: 1, fiyat: 450 },
 };
 export const fiyat = (k, sv) => Math.round((HANGAR[k].fiyat * Math.pow(sv + 1, 1.45)) / 5) * 5;
 
+// Son seviye. Dört boss dörder, mini boss'lar ve Kızıl As birer tam seviye verir; hepsini yenip yolda da iyi toplayan 40'a yaklaşır
+export const SON_SEVIYE = 40;
 export class Donanim {
   constructor() { this.sifirla(); }
-  sifirla() { this.kart = {}; this.seviye = 1; this.xp = 0; this.bekleyen = 0; this.zar = 0; this.S = this.hesapla(); }
-  gereken() { return Math.round(7 + this.seviye * 4.8 + this.seviye * this.seviye * 0.34); }
+  sifirla() { this.kart = {}; this.seviye = 1; this.xp = 0; this.bekleyen = 0; this.zar = 0; this.tam = false; this.S = this.hesapla(); }
+  gereken(s = this.seviye) { const e = Math.min(s, 12); return Math.round(7 + e * 4.8 + e * e * 0.34 + (s - e) * 5); } // 12. seviyeden sonra düz artar
+  kalanSeviye(n) { return Math.min(n, SON_SEVIYE - this.seviye); }
+  seviyeXp(n) { let t = 0; for (let i = 0; i < n; i++) t += this.gereken(Math.min(SON_SEVIYE, this.seviye + i)); return t; } // n tam seviyenin puanı
   sv(k) { return this.kart[k] || 0; }
-  xpEkle(n) { this.xp += n; let a = 0; while (this.xp >= this.gereken()) { this.xp -= this.gereken(); this.seviye++; this.bekleyen++; a++; } return a; }
+  xpEkle(n) {
+    this.xp += n; let a = 0; while (this.xp >= this.gereken() - 1e-6) { this.xp = Math.max(0, this.xp - this.gereken()); if (this.seviye >= SON_SEVIYE) { G.skor += 2500; G.oyuncu.onar(20); G.ui.yaziPatla(G.oyuncu.p, 'TAM GÜÇ +2500', 'iyi'); continue; } this.seviye++; this.bekleyen++; a++; } return a; // son seviyede dolan çubuk skor ve onarım verir
+  }
   al(k) {
     this.kart[k] = this.sv(k) + 1; const e = this.S; this.S = this.hesapla(); const o = G.oyuncu;
     if (o) { o.hp += Math.max(0, this.S.hp - e.hp); if (k === 'zirh') o.hp += 10; o.hp = Math.min(o.hp, this.S.hp); o.sh += Math.max(0, this.S.sh - e.sh); }
