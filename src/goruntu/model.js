@@ -236,7 +236,7 @@ export class Cizim {
           #endif
           ;
           outgoingLight=mix(outgoingLight,vec3(2.6,2.2,2.),clamp(vFx.x,0.,1.)*(.35+.65*fr));
-          outgoingLight=mix(outgoingLight,uSisR,smoothstep(150.,430.,-vWP.z)*.92);
+          outgoingLight=mix(outgoingLight,uSisR,smoothstep(150.,430.,-vWP.z)*.92*(1.-.8*clamp(-vFx.w,0.,1.))); // fx.w < 0: çok büyük ve uzak cisim, siste kaybolmaz
           #include <opaque_fragment>`);
       s.fragmentShader = s.fragmentShader.replace('void main() {', `varying mat3 vN2W; vec3 gN2W(vec3 n){ return normalize(vN2W*n); }\nvoid main() {`);
       s.vertexShader = s.vertexShader.replace('void main() {', `varying mat3 vN2W;\nvoid main() { vN2W=mat3(instanceMatrix[0].xyz/max(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),1e-6),instanceMatrix[1].xyz/max(dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),1e-6),instanceMatrix[2].xyz/max(dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz),1e-6));`);

@@ -1,0 +1,7 @@
+// Telsiz konuşmasının üç açıklığı (a boğuk, b orta, c açık): node test/soluk.mjs <klasör>
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { uretKonus, KSR } from '../src/konusma.js';
+const kl = process.argv[2] || 'test/cikti/soluk'; mkdirSync(kl, { recursive: true });
+const wav = (yol, L, R = L) => { const n = L.length, b = Buffer.alloc(44 + n * 4), s = v => Math.max(-1, Math.min(1, v)) * 32767; b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(KSR, 24); b.writeUInt32LE(KSR * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40); for (let i = 0; i < n; i++) { b.writeInt16LE(s(L[i]), 44 + i * 4); b.writeInt16LE(s(R[i]), 46 + i * 4); } writeFileSync(yol, b); };
+const C = [['deniz', 'Kelime bitti pilot. Meğer gel değilmiş. Gélme, diyormuş.', true], ['kerem', 'Vaktim yok. Akşama evde olmam lazım.', true], ['ada', 'Fener kaydı. Bugün kırmızı bir gemi indi. Pilotu akşam yemeğine geç kaldığını söyledi.', true]];
+for (const [h, so] of [['a', 1150], ['b', 1700], ['c', 2800]]) C.forEach(([s, m, tel], i) => { const k = uretKonus(i + 3, m, s, { kes: so }, tel); wav(`${kl}/${h}${i + 1}.wav`, k.L, k.R); let e = 0, t = 0; for (const v of k.L) { e += v * v; t = Math.max(t, Math.abs(v)); } console.log(h + (i + 1), s, so, 'rms', (10 * Math.log10(e / k.L.length)).toFixed(1), 'tepe', t.toFixed(2)); });

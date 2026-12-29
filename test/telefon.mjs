@@ -1,5 +1,5 @@
 // Telefon arayüzü: dikey ve yatay ekranda göstergeler üst üste binmemeli, menü düğmeleri ekrana sığmalı, atılma geri alınmamalı.   node test/telefon.mjs
-import { ac } from './tarayici.mjs';
+import { ac, ucur } from './tarayici.mjs';
 let kotu = 0; const bekle = ms => new Promise(r => setTimeout(r, ms)), KIM = 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36';
 const bak = (ad, d, ek = '') => { console.log((d ? 'GEÇTİ ' : 'KALDI ') + ad + (ek !== '' ? '  (' + ek + ')' : '')); if (!d) kotu++; };
 await Promise.all([[844, 390], [740, 360], [390, 844], [360, 740]].map(async ([en, boy]) => {
@@ -8,7 +8,7 @@ await Promise.all([[844, 390], [740, 360], [390, 844], [360, 740]].map(async ([e
     await p.emulate({ viewport: { width: en, height: boy, deviceScaleFactor: 2, isMobile: true, hasTouch: true, isLandscape: en > boy }, userAgent: KIM }); await p.reload(); await p.waitForFunction('window.OYUN?.hazir', { timeout: 90000 });
     const sigar = s => G(s => [...document.querySelectorAll(s)].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < 0 || r.right > innerWidth + 0.5 || r.top < 0 || r.bottom > innerHeight + 0.5); }).map(e => e.textContent.trim().slice(0, 18)), s);
     await foto('baslik'); bak(`${ek} başlık düğmeleri sığar`, !(await sigar('#ekran .menu button')).length); await p.tap('[data-is=ayar]'); await foto('ayar'); bak(`${ek} ayarlarda klavye seçeneği yok`, !(await G(() => /Klavye|Dikey/.test(document.querySelector('#ekran').textContent)))); await p.tap('[data-is=geri]');
-    await p.tap('[data-is=uc]'); await p.waitForFunction("OYUN.kip==='oyun'"); await G(() => { setInterval(() => { OYUN.oyuncu.dokunulmaz = 9; }, 100); });
+    await ucur(p, true); await G(() => { setInterval(() => { OYUN.oyuncu.dokunulmaz = 9; }, 100); });
     // atılma: parmak basılıyken atıl, gemi vardığı yerde kalmalı
     const t = await p.touchscreen.touchStart(en * 0.3, boy * 0.6); for (let i = 1; i < 8; i++) { await t.move(en * 0.3 + i * 2, boy * 0.6); await bekle(25); } await bekle(900); const x0 = await G(() => OYUN.oyuncu.p.x); await G(() => { OYUN.girdi.atilBas = true; }); await bekle(330); const x1 = await G(() => OYUN.oyuncu.p.x); await bekle(900); const x2 = await G(() => OYUN.oyuncu.p.x); await t.end(); bak(`${ek} atılma geri alınmaz`, Math.abs(x1 - x0) > 3 && Math.abs(x2 - x0) > Math.abs(x1 - x0) * 0.8, `${x0.toFixed(1)} -> ${x1.toFixed(1)} -> ${x2.toFixed(1)}`);
     // en kalabalık an: seri, telsiz, ipucu, boss çubuğu, yol adı, düğmeler

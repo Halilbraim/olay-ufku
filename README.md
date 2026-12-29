@@ -13,6 +13,10 @@ Tarayıcıda çalışan 3B uzay oyunu. Dört sektör boyunca asteroitleri, düş
 | ![Başlık ekranı](belge/baslik.jpg) | ![Öğütücü](belge/ogutucu.jpg) |
 | ![Kırılan asteroitler](belge/kirilma.jpg) | ![Tekillik bombası](belge/tekillik.jpg) |
 
+## Hikâye
+
+Kaptan Suna otuz bir yıldır tek bir kelime söylüyor. Kara deliğin kenarında zaman o kadar yavaş ki, sesi Fener istasyonuna harf harf ulaşıyor. Kızı Deniz telsizde seni aşağı yönlendirirken yaşlanıyor: senin için dakikalar, onun için yıllar geçiyor. Yol boyunca toplanan yirmi kara kutuda yarım kalmış cümleler var.
+
 ## Her koşu farklı
 
 Her sektörde iki kez yol ayrımı çıkar: karşına gelen kapılardan hangisinin içinden uçarsan o yola girersin. Sekiz yol var, her birinin tehlikesi ve ödülü başka (kristal, hurda, skor, bomba enerjisi). Yol boyunca gelen karşılaşmalar 17 türden seçilir. Arada sürprizler olur: korunmayı bekleyen konvoy, buz kuyruklu yıldızı, altın göktaşı ve peşindeki Kızıl As.
@@ -40,7 +44,7 @@ Hazır model, doku, müzik ya da ses dosyası yoktur; hepsi kodla üretilir.
 - **Çarpışma.** Normal itme `j = -(1+e)·vₙ / (1/m₁ + 1/m₂)`, teğette Coulomb sürtünmesi. Çizgisel ve açısal momentum korunur; `test/fizik.mjs` bunu 10 bin rasgele çarpışmada ölçer (sapma 10⁻¹⁵).
 - **Kırılma.** Asteroitler Voronoi hücrelerine, gemiler gerçek parçalarına ayrılır. Her parça bütünün o noktadaki hızını taşır: `v + ω × r`. Kor hâlindeki kırık yüzeyler `dT/dt = -k·T⁴` ile soğur.
 - **Leviathan.** Halkaları yaylarla bağlıdır; bu, ayrık dalga denklemidir. Bir yerine vurunca sarsıntı gövde boyunca iki yana yayılır.
-- **Ses.** 162 ses örnek örnek hesaplanır: metal ve buz sönen öz titreşimlerin toplamı, döküntü Poisson dağılımlı tanecikler, kükreme üç biçimlendiricili bir gırtlak modeli, yanından geçen mermi Doppler kaymasıdır.
+- **Ses.** 198 ses ve telsizdeki konuşmalar örnek örnek hesaplanır: metal ve buz sönen öz titreşimlerin toplamı, döküntü Poisson dağılımlı tanecikler, kükreme üç biçimlendiricili bir gırtlak modeli, yanından geçen mermi Doppler kaymasıdır.
 
 ## Geliştirme
 
@@ -48,7 +52,7 @@ Hazır model, doku, müzik ya da ses dosyası yoktur; hepsi kodla üretilir.
 npm install
 npm run dev        # http://127.0.0.1:5197
 npm run build      # dist/index.html
-npm test           # fizik, ses, akış, evrim, dokunma, denge ve rota testleri (Chrome gerekir)
+npm test           # fizik, ses, hikâye, akış, evrim, dokunma, denge ve rota testleri (Chrome gerekir)
 ```
 
 Modeller Blender 5.3 içinde Python ile üretilir (`blender/*.py`). Değiştirdikten sonra:

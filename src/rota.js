@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { G } from './g.js';
 import { hedef, kaya, suru, mizrak, diken, kale, nisanci, tasiyici, enkaz, kapi, sandik, halkalar } from './dusman.js';
 import { clamp, damp, rnd, pick, isaret, smooth, tohumlu, v3, TAU, rasgeleYon } from './yardimci.js';
+import { karaKutu } from './karakutu.js';
 
 const _a = v3(), _b = v3(), _c = v3(), _d = v3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), Z = v3(0, 0, 1), BIR = v3(1, 1, 1), M0 = new THREE.Matrix4();
 const daire = (r, n = 14, x = 0, y = 0) => Array.from({ length: n + 1 }, (_, i) => [x + Math.cos((i / n) * TAU) * r, y + Math.sin((i / n) * TAU) * r]);
@@ -102,7 +103,7 @@ function araKat(Y, s, plan) { const r = plan.r, l = ['saganak', 'saganak', 'halk
 export function* parca(Y, s, plan, ad, butce) {
   const y = YOLLAR[ad]; ortamKur(Y, s); y.ortam?.(Y); let kalan = butce * y.butce; const ozelce = plan.r() < 0.5; let ozel = !!y.ozel; const t0 = Y.t; if (ozel) kalan -= y.ozelT?.(s) || 0;
   if (ozel && ozelce) { yield* y.ozel(Y, s, plan.r); ozel = false; }
-  for (let i = 0; i < 4 && kalan > butce * 0.14 && Y.t - t0 < 40; i++) { if (i < 2 && ad !== 'sessiz') araKat(Y, s, plan); const k = plan.karsi(s, kalan, y); if (!k) break; kalan -= KARSI[k].t(s); yield* plan.oyna(k, s); if (i === 0) sandik(); if (ozel) { yield* y.ozel(Y, s, plan.r); ozel = false; } }
+  for (let i = 0; i < 4 && kalan > butce * 0.14 && Y.t - t0 < 40; i++) { if (i < 2 && ad !== 'sessiz') araKat(Y, s, plan); const k = plan.karsi(s, kalan, y); if (!k) break; kalan -= KARSI[k].t(s); yield* plan.oyna(k, s); if (i === 0) { sandik(); karaKutu(); } if (ozel) { yield* y.ozel(Y, s, plan.r); ozel = false; } }
   if (ozel) yield* y.ozel(Y, s, plan.r); if (y.son && !G.oyuncu.olu) y.son(G.oyuncu); yield 1.5;
 }
 export function* doruk(Y, s, plan, butce) { ortamKur(Y, s); Y.kaya *= 1.2; const l = DORUK[s].filter(k => !plan.sonKarsi.slice(-2).includes(k)), k = l[(plan.r() * l.length) | 0]; const kalan = butce - KARSI[k].t(s); if (kalan > butce * 0.3) { const x = plan.karsi(s, kalan, null); if (x) yield* plan.oyna(x, s); } sandik({ ganimet: s > 1 ? { can: 1, enerji: 1 } : { can: 1, hurda: 3 } }); yield* plan.oyna(k, s); }

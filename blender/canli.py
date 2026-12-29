@@ -176,3 +176,112 @@ def dikit(m):  # kadim dikilitaş: üstündeki yazılar sırayla yanar. Boyu 12 
             z = -3.8 + i * .85; g = rg.choice((.28, .5, .7)); m.kutu((g, .05, .09), (rg.uniform(-.2, .2), q * (.86 + (z + 4.6) * .021), z), mat='isik2', pah=.006)
             if rg.random() < .6: m.kutu((.09, .05, .55), (rg.choice((-.34, .34)), q * (.86 + (z + 4.6) * .021), z + .25), mat='isik2', pah=.006)
     for z in (-4.0, 3.2): m.halka(1.35, .1, (0, 0, z), (90, 0, 0), 'metal', 24, kare=(.10, .22))
+
+# ================================================================ HİKÂYE: Fener, İlk Işık, kara kutu, kurtarma kapsülü
+@model('dekor')
+def fener(m):  # sinyali dinleyen istasyon: göktaşına dikilmiş bir deniz feneri. Kule ekseni Z, lamba z = 8.35
+    from mathutils import noise
+    rg = random.Random(31); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=3.6)
+    for v in bm.verts:
+        n = v.co.normalized(); k = 1 + .30 * noise.noise(n * 1.3 + Vector((3, 1, 7))) + .13 * noise.noise(n * 3.4) + .05 * noise.noise(n * 8); v.co = Vector((n.x * 3.9 * k, n.y * 3.5 * k, n.z * 2.5 * k - 5.6))
+    m.ekle(bm, 'gri', matfn=lambda c, n: 'pas' if n.z > .55 else 'koyu' if n.z < -.2 else 'gri', yumusak=28)
+    D = (90, 0, 0); T = [(1.75, -4.4), (1.62, -3.2), (1.42, -.8), (1.25, 1.8), (1.10, 4.4), (1.02, 6.4)]
+    r = lambda z: next(a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) for a, b in zip(T, T[1:]) if z <= b[1] + 1e-6)
+    m.torna([(0, -5.2), (2.5, -5.2), (2.4, -4.5), (0, -4.5)], 28, 'koyu', don=D, pah=.05)
+    kat = [-4.5, -3.0, -1.4, .3, 1.9, 3.5, 5.0, 6.4]
+    for i, (a, b) in enumerate(zip(kat, kat[1:])):
+        A, B = r(max(a, -4.4)), r(b); m.torna([(0, a), (A, a), (A, a + .02), (B, b - .02), (B, b), (0, b)], 28, 'beyaz' if i % 2 else 'kizil', don=D); m.torna([(B + .10, b - .07), (B + .10, b + .07), (B - .1, b + .07), (B - .1, b - .07)], 28, 'metal', don=D, kapali=True)
+    for i in range(46):  # lambaya çıkan merdiven
+        u = i / 45; z = -4.2 + u * 10.2; a = u * 5.2 * pi; R = r(min(6.4, max(-4.4, z))) + .26; m.kutu((.50, .15, .06), (cos(a) * R, sin(a) * R, z), (0, 0, math.degrees(a)), 'metal', .01)
+        if i < 45: u2 = (i + 1) / 45; z2 = -4.2 + u2 * 10.2; b = u2 * 5.2 * pi; R2 = r(min(6.4, max(-4.4, z2))) + .50; m.boru([(cos(a) * (R + .24), sin(a) * (R + .24), z + .42), (cos(b) * R2, sin(b) * R2, z2 + .42)], .025, 'koyu', 5)
+    for i, z in enumerate((-3.6, -2.2, -.5, 1.1, 2.7, 4.3, 5.6)):  # pencereler: biri hep yanık
+        for k in range(3):
+            a = i * 1.1 + k * 2 * pi / 3; R = r(z); m.kutu((.10, .30, .46), (cos(a) * R, sin(a) * R, z), (0, 0, math.degrees(a)), 'koyu', .02); m.kutu((.12, .20, .34), (cos(a) * R, sin(a) * R, z), (0, 0, math.degrees(a)), 'isik2', .01)
+    m.torna([(0, 6.4), (1.75, 6.5), (1.85, 6.75), (1.85, 6.95), (0, 6.95)], 32, 'koyu', don=D, pah=.03)
+    for i in range(20): a = i * pi / 10; m.boru([(cos(a) * 1.72, sin(a) * 1.72, 6.9), (cos(a) * 1.72, sin(a) * 1.72, 7.5)], .025, 'metal', 5)
+    m.halka(1.72, .035, (0, 0, 7.5), D, 'metal', 32, 6); m.halka(1.72, .025, (0, 0, 7.22), D, 'metal', 32, 6)
+    for i in range(8): a = i * pi / 4 + .2; m.boru([(cos(a) * 1.0, sin(a) * 1.0, 6.95), (cos(a) * 1.0, sin(a) * 1.0, 9.55)], .055, 'metal', 6)
+    m.torna([(1.0, 6.95), (1.12, 6.95), (1.12, 7.25), (1.0, 7.25)], 28, 'kizil', don=D, kapali=True); m.torna([(0, 9.5), (1.35, 9.5), (1.25, 9.75), (.7, 10.35), (.18, 10.6), (.12, 11.3), (0, 11.4)], 28, 'kizil', don=D, matfn=lambda c, n: 'kizil' if c.z < 10.5 else 'metal')
+    m.kure(.13, (0, 0, 11.55), 'isik', bol=2)
+    # dinleme çanakları: hepsi aynı yöne, kelimenin geldiği yere bakar
+    for x, y, z, R in ((3.4, 1.2, -3.2, 1.5), (-3.3, .6, -3.4, 1.2), (.6, 3.3, -3.6, 1.0)):
+        m.boru([(x * .75, y * .75, z - 1.2), (x, y, z)], .10, 'metal', 6); m.torna([(.08, 0), (R * .5, .12 * R), (R, .5 * R), (R * .97, .54 * R), (R * .48, .17 * R), (.08, .06)], 26, 'beyaz', (x, y, z), (18, 0, 0)); m.boru([(x, y, z), (x, y + R * .75, z + R * .25)], .03, 'metal', 5); m.kure(.08, (x, y + R * .78, z + R * .26), 'isik', bol=2)
+    m.kutu((2.0, 1.4, .9), (-1.9, -2.2, -3.9), (0, 0, 20), 'beyaz', .10, ust=(.9, .9)); m.kutu((1.3, .06, .3), (-2.12, -2.88, -3.8), (0, 0, 20), 'isik2', .01); m.kutu((.7, 2.6, .16), (2.0, -3.4, -4.2), (0, 0, -20), 'koyu', .03); m.kutu((.12, 2.2, .05), (2.0, -3.4, -4.1), (0, 0, -20), 'isik2', .008)
+    for i in range(14): a = rg.uniform(0, 2 * pi); q = rg.uniform(2.3, 3.0); m.kutu((rg.uniform(.2, .5), rg.uniform(.2, .6), rg.uniform(.2, .5)), (cos(a) * q, sin(a) * q, -4.0), (0, 0, rg.uniform(0, 90)), rg.choice(('koyu', 'gri', 'sari')), .03)
+
+
+@model('dekor')
+def fener_lamba(m):  # dönen mercek: iki yana bakan iki büyük göz
+    D = (90, 0, 0); m.torna([(0, 7.0), (.5, 7.0), (.42, 7.4), (0, 7.4)], 18, 'metal', don=D); m.kure(.42, (0, 0, 8.35), 'isik', bol=3)
+    for s in (1, -1):
+        m.halka(.66, .05, (0, s * .52, 8.35), (0, 0, 0), 'metal', 28, 6)
+        for R in (.52, .38, .24): m.halka(R, .028, (0, s * (.56 + (.6 - R) * .22), 8.35), (0, 0, 0), 'isik2', 26, 5)
+        m.torna([(0, .66), (.13, .64), (.13, .60), (0, .58)], 16, 'isik', (0, 0, 8.35), (0, 0, 0 if s > 0 else 180)); m.boru([(.62, s * .5, 8.35), (.62, 0, 8.35)], .05, 'metal', 6); m.boru([(-.62, s * .5, 8.35), (-.62, 0, 8.35)], .05, 'metal', 6)
+        m.boru([(s * .62, 0, 7.4), (s * .62, 0, 9.3)], .05, 'metal', 6)
+
+
+@model('dekor')
+def ilk_isik(m):  # Kaptan Suna'nın gemisi. İleri +Y, boyu 20; dönen halkası ayrı parça
+    rg = random.Random(12); m.torna([(0, 10.4), (.35, 10.3), (1.0, 9.7), (1.5, 8.6), (1.62, 7.4), (1.5, 6.2), (1.0, 5.3), (.7, 5.0), (0, 5.0)], 32, 'beyaz', matfn=lambda c, n: 'koyu' if 6.55 < c.y < 6.9 else 'beyaz')
+    for i in range(16):
+        a = i * pi / 8 + .1; m.kutu((.24, .30, .08), (cos(a) * 1.60, 7.7, sin(a) * 1.60), (0, -math.degrees(a) + 90, 0), 'isik2', .01)
+        if i % 2 == 0: m.kutu((.18, .22, .08), (cos(a) * 1.36, 8.95, sin(a) * 1.36), (0, -math.degrees(a) + 90, 0), 'isik2', .01)
+    m.torna([(.62, 9.95), (1.02, 9.62), (1.06, 9.72), (.66, 10.06)], 28, 'cam', kapali=True); m.torna([(0, 5.1), (.62, 5.1), (.62, 2.4), (.9, 2.2), (.9, .2), (.62, 0), (.62, -4.4), (1.2, -5.0), (1.35, -7.2), (1.0, -8.4), (0, -8.4)], 22, 'gri', matfn=lambda c, n: 'beyaz' if -7.3 < c.y < -4.9 else 'koyu' if .2 < c.y < 2.2 else 'gri')
+    for a in (45, 135, 225, 315):  # omurga kafesi ve yakıt küreleri
+        q = math.radians(a); x, z = cos(q), sin(q); m.boru([(x * 1.05, 4.9, z * 1.05), (x * 1.05, -4.8, z * 1.05)], .06, 'metal', 6); m.kure(.62, (x * 1.15, -2.0, z * 1.15), 'beyaz', bol=3); m.kure(.62, (x * 1.15, -3.5, z * 1.15), 'gri', bol=3)
+        for y in (4, 3, -1, -2.7, -4.3): m.boru([(x * .55, y, z * .55), (x * 1.05, y - .4, z * 1.05)], .04, 'metal', 5)
+        m.torna([(.34, -8.2), (.42, -8.6), (.62, -9.7), (.55, -9.7), (.36, -8.7), (0, -8.6)], 18, 'metal', (x * .72, 0, z * .72)); m.torna([(0, -8.75), (.42, -9.2)], 16, 'isik', (x * .72, 0, z * .72))
+    for s in (1, -1):  # kanat gibi iki ısıl panel
+        m.kutu((3.4, 1.5, .07), (s * 2.9, -6.1, 0), (0, 0, s * -10), 'beyaz', .02); m.kutu((3.4, .08, .14), (s * 2.9, -6.1, 0), (0, 0, s * -10), 'metal', .01)
+        for i in range(4): m.kutu((.06, 1.5, .10), (s * (1.6 + i * .9), -6.1 - i * .15, 0), (0, 0, s * -10), 'vurgu', .01)
+        m.kure(.10, (s * 4.7, -6.4, 0), 'isik', bol=2)
+    m.boru([(0, 3.6, .6), (0, 3.6, 2.4)], .12, 'metal', 7); m.torna([(.1, 0), (.9, .16), (1.75, .62), (1.70, .68), (.85, .24), (.1, .08)], 32, 'beyaz', (0, 3.4, 2.6), (62, 0, 0)); m.boru([(0, 3.4, 2.6), (0, 4.0, 3.7)], .04, 'metal', 5); m.kure(.13, (0, 4.05, 3.8), 'isik', bol=2)
+    m.boru([(0, 3.0, -.6), (0, 2.8, -2.6)], .05, 'metal', 5); m.kure(.10, (0, 2.8, -2.7), 'isik', bol=2)
+    for i in range(20): a = rg.uniform(0, 2 * pi); y = rg.uniform(-7.0, -5.2); m.kutu((.14, rg.uniform(.2, .5), rg.uniform(.15, .4)), (cos(a) * 1.28, y, sin(a) * 1.28), (0, -math.degrees(a), 0), rg.choice(('gri', 'koyu', 'metal')), .02)
+
+
+@model('dekor')
+def ilk_halka(m):  # yaşam halkası, omurganın çevresinde döner
+    Y0 = 1.2; m.halka(4.5, .1, (0, Y0, 0), kare=(.7, 1.1), mat='beyaz', seg=52); m.halka(4.14, .1, (0, Y0, 0), kare=(.08, .8), mat='koyu', seg=52); m.halka(4.5, .1, (0, Y0, 0), kare=(.76, .10), mat='vurgu', seg=52)
+    for i in range(28): a = i * 2 * pi / 28; m.kutu((.05, .34, .30), (cos(a) * 4.87, Y0, sin(a) * 4.87), (0, -math.degrees(a), 0), 'isik2', .008) if i % 7 != 3 else m.kutu((.3, .9, .8), (cos(a) * 4.8, Y0, sin(a) * 4.8), (0, -math.degrees(a), 0), 'gri', .06)
+    for i in range(4): a = i * pi / 2 + .3; m.boru([(cos(a) * .85, Y0, sin(a) * .85), (cos(a) * 4.2, Y0, sin(a) * 4.2)], .17, 'gri', 9); m.halka(.24, .05, (cos(a) * 2.6, Y0, sin(a) * 2.6), (0, 0, math.degrees(a) - 90), 'metal', 12, 5) if False else None
+
+
+@model('dekor')
+def karakutu(m):  # uçuş kayıt cihazı: turuncu, ezilmiş, hâlâ sinyal veriyor
+    m.kutu((1.5, 1.0, .9), mat='vurgu', pah=.16, seg=3)
+    for x in (-.48, .48): m.kutu((.16, 1.08, .98), (x, 0, 0), mat='koyu', pah=.03)
+    m.torna([(0, .72), (.30, .70), (.36, .60), (.36, .45), (0, .45)], 20, 'metal'); m.torna([(0, .76), (.18, .74), (.18, .68)], 16, 'isik'); m.kutu((.70, .04, .16), (0, -.51, .12), mat='isik2', pah=.008); m.kutu((.70, .04, .06), (0, -.51, -.10), mat='koyu', pah=.008)
+    for x in (-.62, .62):
+        for z in (-.36, .36): m.silindir(.07, 1.12, (x, 0, z), (0, 0, 0), 'metal', 8)
+    m.boru([(.3, -.1, .42), (.34, -.12, 1.1)], .025, 'metal', 5); m.kure(.075, (.34, -.12, 1.14), 'isik', bol=2); m.boru([(-.75, .2, 0), (-1.0, .4, .2), (-1.15, .3, .5)], .04, 'koyu', 5); m.boru([(-.75, -.1, .1), (-.95, -.3, .1), (-1.0, -.6, -.1)], .03, 'bakir', 5)
+
+
+@model('dekor')
+def kapsul(m):  # Kızıl As'ın kurtarma kapsülü
+    m.torna([(0, 1.35), (.28, 1.28), (.62, .7), (.92, -.2), (1.0, -.6), (.96, -.8), (.5, -.98), (0, -1.0)], 26, 'kizil', matfn=lambda c, n: 'koyu' if c.y < -.55 else 'kizil'); m.halka(.80, .05, (0, .18, 0), mat='metal', seg=26, ks=6)
+    for i in range(3): a = i * 2 * pi / 3 + pi / 2; m.kutu((.30, .34, .10), (cos(a) * .66, .52, sin(a) * .66), (0, -math.degrees(a) + 90, 0), 'cam', .03); m.kutu((.12, .5, .22), (cos(a + 1) * .92, -.35, sin(a + 1) * .92), (0, -math.degrees(a + 1) + 90, 0), 'metal', .03)
+    for i in range(3): a = i * 2 * pi / 3; m.torna([(.10, -.9), (.19, -1.25), (.14, -1.25), (0, -1.05)], 10, 'metal', (cos(a) * .42, 0, sin(a) * .42)); m.torna([(0, -1.08), (.14, -1.18)], 10, 'isik', (cos(a) * .42, 0, sin(a) * .42))
+    m.kure(.08, (0, 1.42, 0), 'isik', bol=2)
+
+@model('dekor')
+def umut(m):  # Umut: filoya maden olsun diye öğütülen gezegen. Yarıçap 10; çukur (-.45, -.75, .5) yönünde, basamak basamak, dibinde kor çekirdek
+    import numpy as np
+    from sdf import V, fbm, gur, oy, smin, gecis, yont
+    B = V(-.45, -.75, .5); B = B / np.linalg.norm(B); M = B * 10.4; kar = lambda a, b, t: a * (1 - t[:, None]) + b * t[:, None]
+    boy = lambda P: np.maximum(np.linalg.norm(P, axis=1), 1e-4)
+    kabuk = lambda P: (lambda r: r - (10 + .75 * fbm(P / r[:, None], 1.7, 4) + .22 * fbm(P / r[:, None], 7.0, 3)))(boy(P))
+    def cukur(P):  # spiral maden ocağı: derinlik arttıkça yarıçap basamakla daralır
+        h = P @ B; x = P - h[:, None] * B; a = np.arctan2(x @ V(.86, -.5, 0), x @ V(.2, .35, .9)); k = h * .95 + a / (2 * np.pi); k = k - np.floor(k); t = np.where(k < .82, k / .82, (1 - k) / .18)
+        return np.linalg.norm(P - M, axis=1) - (7.7 + .75 * t + .8 * fbm(P, .35, 3))
+    def yarik(P):  # kabuğu boydan boya bölen çatlaklar
+        r = boy(P); n = P / r[:, None]; return np.maximum(np.abs(gur(n, 1.35, 2.2)) * 9 - .20 - .10 * gur(n, 6.0), 8.3 - r)
+    kor = lambda P: boy(P) - (4.5 + .5 * fbm(P, .55, 3))
+    f = lambda P: np.minimum(oy(oy(kabuk(P), cukur(P), .10), yarik(P), .10), kor(P))
+    def boya(P, N):
+        r = boy(P); n = P / r[:, None]; y = fbm(n, 1.7, 4); d = fbm(P, 1.3, 3); ic = 1 - gecis(.05, .45, cukur(P)); c = kar(np.broadcast_to(V(.13, .15, .18), P.shape), V(.40, .30, .21), gecis(-.06, .05, y)); c = kar(c, V(.58, .50, .42), gecis(.12, .30, y)); c = kar(c, V(.80, .82, .84), gecis(8.0, 8.9, np.abs(P[:, 2]) + d * 1.6)); c = c * (.85 + .7 * d)[:, None]
+        s = .5 + .5 * np.sin(r * 9 + d * 5); k = kar(np.broadcast_to(V(.17, .11, .08), P.shape), V(.36, .20, .11), s); k = kar(k, V(.42, .12, .04), gecis(8.2, 5.6, r)); c = kar(c, k, ic)
+        isi = ic * gecis(7.6, 4.8, r) * (.10 + .40 * gecis(.10, -.12, np.abs(gur(P, .9)) - .10)); e = gecis(5.6, 5.1, r) * (kor(P) < .25); isi = np.maximum(isi, e * (.30 + .70 * gecis(.22, .02, np.abs(gur(P, .75))))); isi = np.maximum(isi, (1 - ic) * gecis(9.3, 8.5, r) * .55); c = kar(c, V(.30, .07, .02), e)
+        return c, 0., .9, isi
+    k = yont(m, f, (-11.6, -11.6, -11.6), (11.6, 11.6, 11.6), .15, 11000, boya, False).data.attributes['o_mat'].data
+    q = np.empty(len(k) * 4, dtype=np.float32); k.foreach_get('color', q); q[3::4] = 0; k.foreach_set('color', q)  # ton yalnız kor çekirdeği boyar, kabuk kendi renginde kalır

@@ -1,13 +1,13 @@
 // Akış testi: gerçek fare/klavye olaylarıyla menü -> uçuş -> kart -> duraklat -> ölüm -> hangar -> yeniden uçuş, kayıt ve Yeni Döngü.
 //   node test/akis.mjs      hata varsa çıkış kodu 1
-import { ac, BOT } from './tarayici.mjs';
+import { ac, BOT, ucur } from './tarayici.mjs';
 const { b, p, hata } = await ac({ en: 1280, boy: 720 }); let kotu = 0;
 const bak = (ad, d, ek = '') => { console.log((d ? 'GEÇTİ ' : 'KALDI ') + ad + (ek !== '' ? '  (' + ek + ')' : '')); if (!d) kotu++; };
 const G = (f, a) => p.evaluate(f, a), bekle = ms => new Promise(r => setTimeout(r, ms)), tik = s => p.click(s);
 const kadar = async (f, ms = 8000) => { try { await p.waitForFunction(f, { timeout: ms }); return true; } catch { return false; } };
 try {
   await p.evaluate(() => localStorage.clear()); await p.reload(); await kadar('window.OYUN?.hazir', 90000);
-  bak('başlık ekranı', (await G(() => OYUN.kip)) === 'baslik'); await tik('[data-is=uc]'); bak('uçuş başladı', await kadar("OYUN.kip==='oyun'")); await bekle(300); bak('ses açıldı', await G(() => OYUN.ses.hazir && OYUN.ses.c.state === 'running'));
+  bak('başlık ekranı', (await G(() => OYUN.kip)) === 'baslik'); bak('ilk oyunda açılış sahnesi çıkar ve "Geç" ile atlanır', await ucur(p)); bak('uçuş başladı', await kadar("OYUN.kip==='oyun'")); await bekle(300); bak('ses açıldı', await G(() => OYUN.ses.hazir && OYUN.ses.c.state === 'running'));
   const x0 = await G(() => OYUN.oyuncu.p.x); await p.keyboard.down('KeyD'); await bekle(600); await p.keyboard.up('KeyD'); const x1 = await G(() => OYUN.oyuncu.p.x); bak('D sağa götürür', x1 > x0 + 2, `${x0.toFixed(1)} -> ${x1.toFixed(1)}`);
   await p.keyboard.down('KeyW'); await bekle(500); await p.keyboard.up('KeyW'); bak('W yukarı götürür', (await G(() => OYUN.oyuncu.p.y)) > 1);
   await p.mouse.move(400, 300); await p.mouse.down(); await bekle(500); await p.mouse.up(); const f = await G(() => [OYUN.ist.atis, OYUN.fare.x, OYUN.fare.y]); bak('sol tık ateş eder', f[0] > 3, f[0] + ' atış'); bak('nişan fareyi izler', f[1] < -0.2 && f[2] > 0.05, f.slice(1).map(v => v.toFixed(2)).join(', '));
@@ -23,7 +23,7 @@ try {
   await G(() => { OYUN.hurda = 400; OYUN.don.bekleyen = 1; OYUN.seviyeAtla(); OYUN.oyuncu.dokunulmaz = 0; OYUN.oyuncu.sh = 0; OYUN.oyuncu.hp = 1; OYUN.oyuncu.hasar(999, OYUN.oyuncu.p, 'test'); }); bak('ölüm sonuç ekranını açar', await kadar("OYUN.kip==='oldu'")); const hur = await G(() => OYUN.kayit.hurda); bak('hurda kaydedilir', hur >= 400, hur);
   await tik('[data-is=hangar]'); await kadar("OYUN.kip==='hangar'"); await tik('[data-v=govde]'); await bekle(150); bak('hangarda satın alınır', await G(() => OYUN.kayit.hangar.govde === 1)); await tik('[data-v=gemi2]'); await bekle(200); await tik('[data-is=ac]').catch(() => {}); await bekle(100);
   await p.reload(); await kadar('window.OYUN?.hazir', 90000); bak('kayıt yeniden açılışta durur', await G(() => OYUN.kayit.hangar.govde === 1 && OYUN.kayit.kosu >= 1), await G(() => JSON.stringify([OYUN.kayit.hurda, OYUN.kayit.hangar, OYUN.kayit.acik])));
-  await tik('[data-is=uc]'); await kadar("OYUN.kip==='oyun'"); bak('hangar gövdesi koşuya işler', await G(() => OYUN.don.S.hp === OYUN.oyuncu.gemi.hp + 10 || OYUN.don.S.hp > 100), await G(() => OYUN.don.S.hp));
+  bak('açılış sahnesi ikinci uçuşta tekrarlamaz', !(await ucur(p))); bak('hangar gövdesi koşuya işler', await G(() => OYUN.don.S.hp === OYUN.oyuncu.gemi.hp + 10 || OYUN.don.S.hp > 100), await G(() => OYUN.don.S.hp));
   // Yeni Döngü: bitiş sahnesinden ikinci tura, hızlandırılmış
   const d = await p.evaluate(async BOT => { const G = OYUN; (0, eval)(BOT); G.test.elle = 1; G.test.olumsuz = 1; G.basla(3); G.don.kart = { namlu: 3, hasar: 4 }; G.don.S = G.don.hesapla(); G.sektorBitti(); for (let i = 0; i < 1300 && G.kip === 'son'; i++) G.adim(1 / 60); const k1 = G.kip; document.querySelector('[data-is=dongu]')?.click(); const k2 = G.kip; let i = 0; for (; i < 60 * 400 && G.sektor === 0 && !G.hata.length; i++) { G.adim(1 / 60); if (i % 600 === 0) await new Promise(r => setTimeout(r)); } return { k1, k2, dongu: G.dongu, sektor: G.sektor, namlu: G.don.kart.namlu, sn: (i / 60) | 0, hata: G.hata[0] }; }, BOT);
   bak('Yeni Döngü çalışır', d.k1 === 'oldu' && d.k2 === 'oyun' && d.dongu === 1 && d.sektor === 1 && d.namlu >= 3 && !d.hata, JSON.stringify(d));

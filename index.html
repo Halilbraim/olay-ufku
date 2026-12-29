@@ -21,6 +21,7 @@
   <div class="skor"><b id="hSkor">0</b><div class="kombo" id="hKombo"><span id="hCarpan">×1</span><i><u id="hKomboSure"></u></i><small id="hKomboN"></small></div></div>
   <div class="rota"><svg viewBox="0 0 400 26" id="hRota"><path d="M8 13H372" class="yol"/><path d="M8 13H8" class="gecen" id="hGecen"/><g id="hDurak"></g><circle cx="386" cy="13" r="8" class="kd"/><path d="M372 15c8 3 20 3 28-3" class="kdd"/><path d="M0 0l-9-5v10z" class="gemi" id="hGemi"/></svg><small id="hYol"></small><div class="boss" id="hBoss"><span id="hBossAd"></span><i><u id="hBossCan"></u><em id="hBossIz"></em></i></div></div>
   <div class="kese"><b id="hHurda">0</b><small>hurda</small></div>
+  <div class="saat"><span>Sende <b id="hSende">0:00</b></span><span>Fener'de <b id="hFener"></b></span></div>
   <div class="can"><div class="sat"><span>Kalkan</span><i class="sh"><u id="hSh"></u></i><b id="hShN"></b></div><div class="sat"><span>Gövde</span><i class="hp"><u id="hHp"></u></i><b id="hHpN"></b></div></div>
   <div class="yetenek">
     <div class="yt" id="yFuze"><svg viewBox="0 0 24 24"><path d="M12 2c3 3 3 7 3 11l3 4v3l-4-2h-4l-4 2v-3l3-4c0-4 0-8 3-11z"/></svg><span class="tus">Sağ tık</span><em id="yFuzeN"></em></div>
@@ -40,6 +41,9 @@
   <button data-d="bomba" aria-label="Tekillik bombası"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM3 12c0-3 4-5 9-5s9 2 9 5-4 5-9 5-9-2-9-5z"/></svg></button>
   <button data-d="dur" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
+<div id="kelime" aria-live="polite"><div class="harf"></div><p class="fener"></p><ul class="kutular"></ul></div>
+<div id="altyazi" aria-live="polite"><b></b><p></p></div>
+<button id="gec" class="dg">Geç</button>
 <main id="ekran"></main>
 <div id="yukle"><p>Işık bükülüyor</p><i><u></u></i></div>
 <script type="module" src="/src/ana.js"></script>

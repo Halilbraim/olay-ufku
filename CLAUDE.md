@@ -3,13 +3,18 @@
 Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ardından `npm run build` çalıştır; oyuncu `dist/index.html` dosyasını açar.
 
 ## Akış
-`src/ana.js` her karede `adim(d)` (oyun) ve `resim(d)` (çizim) çağırır. Ortak durum `src/g.js` içindeki `G` nesnesidir, tarayıcıda `window.OYUN`. `G.kip`: `baslik, hangar, oyun, seviye, duraklat, gecis, son, oldu`.
+`src/ana.js` her karede `adim(d)` (oyun) ve `resim(d)` (çizim) çağırır. Ortak durum `src/g.js` içindeki `G` nesnesidir, tarayıcıda `window.OYUN`. `G.kip`: `yukleniyor, baslik, hangar, acilis, oyun, seviye, duraklat, gecis, son, oldu`.
 
 | Dosya | İçerik |
 |---|---|
 | `sahne.js` | Sektör görünümleri (`BOLUMLER`) ve senaryolar. Senaryolar üreteçtir: `yield 2` iki saniye bekler |
 | `rota.js` | Koşu planı (`Plan`, tohumlu), 17 karşılaşma (`KARSI`), 8 yol (`YOLLAR`), yol ayrımı kapıları, anafor |
 | `olay.js` | Sürpriz olaylar: konvoy, kuyruklu yıldız, altın göktaşı, Kızıl As |
+| `hikaye.js` | Bütün hikâye metni: açılış, sektör replikleri (`u` = sektördeki yer, `t` = sonraki koşuların çeşitleri), boss sözleri, son sahne, 20 kara kutu kaydı |
+| `karakutu.js` | Toplanan kara kutu: yarım cümle, boss yenilince tamamlanır; "Yarım kalanlar" arşivi |
+| `konusma.js`, `konus.isci.js` | Telsiz sesi: heceler Worker'da hesaplanır, telsiz süzgecinden geçer |
+| `muzik.js` | Annenin kelimesi, ezgisi ve Deniz'in çello cevabı |
+| `uzak.js` | Uzaktaki büyükler: parçalanmış Umut gezegeni ve dört boss'un dövüşten önce ufukta görünmesi; yalnız görüntü |
 | `iskelet.js` | Geminin hareketli parçaları (kanat, dümen, fren, türbin, lüle yaprakları); oyuncu ve Kızıl As ortak kullanır |
 | `dusman.js` | Kayalar, düşmanlar, engeller |
 | `uzuv.js` | Düşmanların oynayan parçaları (pençe, çatal, bilezik, kapak, namlu) ve motor alevleri; yalnız görüntü |
@@ -49,7 +54,12 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - Kart ekranı kuralı: bekleyen seviye sayısı kadar açılır. `akis.mjs` bunu denetler.
 - GitHub Pages deponun kökünü yayımlar (Settings → Pages: `master`, `/`). Kökteki `index.html` Vite içindir; ham açılırsa `<!--ham-->` parçası `dist/index.html`'e geçirir, Vite o parçayı siler (`vite.config.js`).
 - `?sektor=2` adres eki oyunu 3. sektörden başlatır.
-- `G.test` bayrakları: `tohum`, `yol`, `olay`, `olumsuz`, `bossaGec`, `kartSec`, `bot`, `sakar`, `elle`. `G.test` varken kayıt yazılmaz.
+- `G.test` bayrakları: `tohum`, `yol`, `olay`, `olumsuz`, `bossaGec`, `kartSec`, `bot`, `sakar`, `elle`, `sessiz`, `yazi`, `hikaye`, `iz`, `iz2`. `G.test` varken kayıt yazılmaz; hikâye yalnız `hikaye` açıkken akar, `yazi` ise `cek.mjs`'in duyuruları gizlemesini kapatır.
+- Hikâyenin omurgası tek kelimedir: GEL, GELM, GELME, GELMES, GELMESEYDİN. Kelimeyi, Fener'deki yılları ya da Deniz'in yaşını değiştirirsen `hikaye.js`, `muzik.js` ve son sahne birlikte değişmeli.
+- Replik konuşanın üstüne binmez: `soyle(..., { bekle: 1 })` sırasını bekler. Yeni replikten sonra `node test/hikaye.mjs -v` çalıştır.
+- `sentez.js` içindeki `fm()` iki kanal döndürür, zarfı `Z(fm(...), zarf)` ile verilir; `zarf(cift(...))` tek kanal içindir, karıştırılırsa NaN çıkar.
+- `ciz` çağrısında `fx[3]` (w) eksi verilirse cisim uzak siste kaybolmaz; yalnız `uzak.js` kullanır.
+- `uret.ps1 -Onizle` önizleme çizerken takılabiliyor. Tek model için: `blender -b --factory-startup -P blender\modeller.py -- <ad>`, ardından `npm run modeller`.
 
 ## Testler
 - `test/fizik.mjs` momentum, enerji, dönme, soğuma (tarayıcısız)
@@ -63,6 +73,9 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `test/hatalar.mjs` oynarken bulunmuş hataların geri gelmediği: menüler, yazılar, kalite, enkaz, kanat izi (üç tarayıcı açar)
 - `test/telefon.mjs` dört telefon boyunda göstergeler üst üste biniyor mu, düğmeler sığıyor mu; kareleri `test/cikti/tel_*.jpg`
 - `test/kiyas.mjs <eski adres|-> [tur] [olumsuz|olumlu]` zorluğu eski derlemeyle karşılaştırır (`npm test` içinde değildir)
+- `test/hikaye.mjs [sektör] [-v]` dört sektörde replikler üst üste biniyor mu, okunacak kadar kalıyor mu
+- `test/dinle.mjs <oyun|boss|son> <klasör> <sektör> <sn>` oyunun gerçek karışımını WAV olarak kaydeder; `test/olc.mjs <wav>` düzeyini ve bant dağılımını yazar (`npm test` içinde değildir)
+- `test/konus.mjs`, `test/soluk.mjs` telsiz sesini tek başına WAV yazar (`npm test` içinde değildir)
 - `test/ses.mjs` efekt ve müzik düzeyi, kırpılma
 - `test/denge.mjs olumlu 4 0 0.25` sakar botla denge dökümü
 - `test/hiz.mjs [yuksek|dusuk] [dosya] [sektörler]` derlenmiş dosyanın kare süresi, iki ekran kartında (`npm test` içinde değildir). İlk ölçülen sektör ısınma yüzünden yavaş çıkar; başka oyun açıkken ölçme

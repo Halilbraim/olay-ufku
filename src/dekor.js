@@ -5,17 +5,18 @@
 //   3 Olay Ufku: kara deliğe sarmal çizerek akan taşlar, yazıları sırayla yanan dikilitaş halkası
 import * as THREE from 'three';
 import { G } from './g.js';
+import { Uzak } from './uzak.js';
 import { clamp, damp, lerp, rnd, rndi, pick, smooth, v3, TAU, rasgeleYon, rasgeleQuat, tohumlu } from './yardimci.js';
 
 const _a = v3(), _b = v3(), _c = v3(), _d = v3(), _e = v3(), _s = v3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1), SIFIR = v3();
 const SARI = [2.2, 1.3, 0.35], MAVI = [0.35, 1.1, 2.0], KIZIL = [2.4, 0.3, 0.22], RUN = [1.9, 1.15, 0.5];
-const yonel = (q, d) => { _m.lookAt(SIFIR, d, Y); return q.setFromRotationMatrix(_m); };
+const _eu = new THREE.Euler(), yonel = (q, d) => { _m.lookAt(SIFIR, d, Y); return q.setFromRotationMatrix(_m); };
 // dünyayla k oranında kayan bir şeyin üstünde duran parçacık: efektler hep tam hızla kaydığı için farkı geri verir
 const yer = k => -G.hiz * (1 - k);
 
 export class Dekor {
   constructor(dev, hurdalik) {
-    this.dev = dev; this.hurdalik = hurdalik; this.t = 0; const r = tohumlu(17);
+    this.dev = dev; this.hurdalik = hurdalik; this.t = 0; this.uzak = new Uzak(); const r = tohumlu(17);
     // 0: istasyon ve dronlar
     this.ist = { q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.42, 0.95, 0.15)), kayalar: [[v3(-30, 26, -34), 8, 'kaya1'], [v3(26, -32, -18), 10, 'kaya3']].map(([p, s, ad]) => ({ p, s, ad, q: rasgeleQuat() })) };
     this.dron = Array.from({ length: 9 }, (_, i) => ({ k: i % 2, f: r() * TAU, w: 0.16 + r() * 0.14, y: r() * 2 - 1, tur: i < 6 ? 'kes' : 'tasi', q: new THREE.Quaternion(), p: v3(), i }));
@@ -27,10 +28,27 @@ export class Dekor {
     this.atis = []; this.avci = Array.from({ length: 14 }, (_, i) => ({ dost: i % 2, a: 24 + r() * 60, b: 10 + r() * 22, c: 20 + r() * 40, x: (r() - 0.5) * 190, y: (r() < 0.5 ? -1 : 1) * (28 + r() * 26), z: -150 - r() * 120, w: 0.7 + r() * 0.8, f: r() * TAU, n: 1 + rndi(1, 2) }));
     // 3: akan taşlar ve dikilitaşlar
     this.akan = Array.from({ length: 84 }, (_, i) => ({ u: r(), kol: i % 3, w: 0.022 + r() * 0.012, sap: r() * 2 - 1, sap2: r() * 2 - 1, s: 0.8 + r() * r() * 3.2, q: rasgeleQuat() })); this.halka = 12; this.gor = 1;
-    this.kayan = null; this.kT = 3;
+    this.kayan = null; this.kT = 3; this.fenerP = v3(58, -6, -96); this.fenerA = 0; this.fenerK = 0;
+    // önceki koşuların gemileri: dışarıdan bakınca hepsi hâlâ düşüyor
+    this.asili = Array.from({ length: 9 }, (_, i) => { const a = i * 2.39996 + 0.6, R = 34 + (i % 3) * 15 + r() * 8; return { p: v3(Math.cos(a) * R * 1.35, 8 + Math.sin(a) * R * 0.62, -120 - r() * 95), e: rasgeleYon(v3()), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5 + r(), r() * 2 - 1, r() * TAU)), f: r() * TAU, s: 1.7 + r() * 0.8 }; }); this.isikP = v3();
+  }
+  // Fener: dönen lambasının ışığı iki yana uzanan bir demettir. Kaptan Suna'yı bekleyen istasyon
+  fener(dt) {
+    const k = G.kip, bas = k === 'baslik' || k === 'acilis' || k === 'hangar', yol = (k === 'oyun' || k === 'seviye' || k === 'duraklat') && G.gorunum === 0 && !G.dongu; if (bas) this.fenerP.set(58, -6, -96); else if (!yol) return; else if (this.kipO === 'baslik' || this.kipO === 'acilis' || this.kipO === 'hangar') { this.fenerM = G.mesafe; this.fenerP.set(34, -9, -120); } this.kipO = k; const p = _e.copy(this.fenerP); if (!bas) { p.z += (G.mesafe - (this.fenerM ?? -1e9)) * 0.62; if (p.z > 60) return; }
+    this.fenerA += dt * 0.7; const E = G.efekt, C = G.cizim, S = 2.6, a = this.fenerA; _q.setFromAxisAngle(X, 0.10); _q2.setFromAxisAngle(Z, -0.06); _q.multiply(_q2); C.ciz('fener', p, _q, S, [0, 0, 1, 0], SARI); _q2.setFromAxisAngle(Y, a); _q2.premultiply(_q); C.ciz('fener_lamba', p, _q2, S, [0, 0, 1.5, 0], [3, 1.9, 0.8]); _a.set(0, 8.35, 0).multiplyScalar(S).applyQuaternion(_q).add(p); this.isilti(_a, 5.5, [2.2, 1.45, 0.65]);
+    for (const s of [-1, 1]) { _b.set(Math.sin(a) * s, 0, Math.cos(a) * s).applyQuaternion(_q); const yk = Math.pow(Math.max(0, _c.copy(G.kamera.position).sub(_a).normalize().dot(_b)), 24); for (let i = 0; i < 6; i++) { const z0 = i * 13, z1 = z0 + 13.5, g = Math.pow(1 - i / 6, 1.6) * 0.34; _c.copy(_a).addScaledVector(_b, z0); _d.copy(_a).addScaledVector(_b, z1); E.cizgi(_c, _d, 1.0 + i * 1.5, 1.9 * g, 1.25 * g, 0.55 * g, 2, 1); } if (yk > 0.02) this.isilti(_a, 9 + 26 * yk, [2.6 * yk, 1.8 * yk, 0.9 * yk]); }
+  }
+  // İlk Işık: Kaptan Suna'nın gemisi. Dibe yakın olduğu için ışığı kızıl ve sönük; yaklaştıkça beyazlaşır
+  ilkIsik(dt) {
+    if (G.kip !== 'son') return; const t = G.sahne2.bitis.t; if (t < 5) return; const u = smooth(5, 17, t), son = smooth(45.5, 48.6, t), P = this.isikP.set(lerp(-3, 7.5, u) , lerp(9, 3.2, u) + Math.sin(this.t * 0.4) * 0.25, lerp(-360, -31, 1 - Math.pow(1 - u, 2.2)) - son * 70), b = smooth(8, 16, t), E = G.efekt; _q.setFromEuler(_eu.set(0.05 + Math.sin(this.t * 0.31) * 0.02, lerp(0.2, -0.55, u), Math.sin(this.t * 0.23) * 0.04 - 0.05)); const ton = [lerp(1.9, 2.6, b), lerp(0.16, 1.9, b), lerp(0.05, 1.1, b)], don = lerp(0.12, 1, b);
+    G.cizim.ciz('ilk_isik', P, _q, 1.55, [0, 0, 0.5 + b * (0.9 + 0.15 * Math.sin(this.t * 2)), 0], ton); _q2.setFromAxisAngle(Z, this.t * 0.35 * don); _q2.premultiply(_q); G.cizim.ciz('ilk_halka', P, _q2, 1.55, [0, 0, 0.4 + b, 0], ton);
+    _a.set(0, 0.3, 9.2).multiplyScalar(1.55).applyQuaternion(_q).add(P); _b.set(0, 0.3, 9.2 + 5 + Math.sin(this.t * 23) * 0.4).multiplyScalar(1.55).applyQuaternion(_q).add(P); E.cizgi(_a, _b, 1.8, ton[0] * 0.7, ton[1] * 0.7, ton[2] * 0.7, 1, 0.75); for (let i = 0; i < 3; i++) { const R = 9 + i * 7 + ((this.t * 5) % 7), g = 0.35 * b * (1 - R / 30) * (0.3 + G.ui.dz * 1.6); if (g > 0.01) for (let j = 0; j < 30; j++) { const a = (j / 30) * TAU, c = a + TAU / 30; _a.set(P.x + Math.cos(a) * R, P.y + Math.sin(a) * R, P.z - 3); _b.set(P.x + Math.cos(c) * R, P.y + Math.sin(c) * R, P.z - 3); E.cizgi(_a, _b, 0.16, 2.2 * g, 1.7 * g, 1.1 * g, 0, 0.9); } } // sesi yayılan halkalar
+  }
+  asiliCiz() {
+    const L = G.kayit.dusen || [], n = Math.min(this.asili.length, L.length); if (!n || G.kip === 'son' || this.gor < 0.05) return; for (let i = 0; i < n; i++) { const u = this.asili[i]; _q.setFromAxisAngle(u.e, Math.sin(this.t * 0.05 + u.f) * 0.10); _q2.copy(_q).multiply(u.q); _a.copy(u.p); _a.y += Math.sin(this.t * 0.11 + u.f) * 0.5; G.cizim.ciz(L[L.length - 1 - i], _a, _q2, u.s * this.gor, [0, 0.25, 0.35, 0], [1.5, 0.16, 0.06]); _b.copy(_a).add(_c.set(0, 0, 0.01)); G.efekt.cizgi(_a, _b, 5.2 * u.s * this.gor, 0.20, 0.022, 0.008, 0, 0.7); }
   }
 
-  ciz(dt) { this.t += dt; const az = G.efekt.kalite < 1; [this.demir, this.buz, this.filo, this.ufuk][G.gorunum]?.call(this, dt, az); this.yildizKay(dt); }
+  ciz(dt) { this.t += dt; const az = G.efekt.kalite < 1; this.fener(dt); this.ilkIsik(dt); if (G.gorunum === 3) this.asiliCiz(); [this.demir, this.buz, this.filo, this.ufuk][G.gorunum]?.call(this, dt, az); this.uzak.ciz(dt); this.yildizKay(dt); }
 
   // seyrek kayan yıldız: gökte ince, kısa bir çizgi
   yildizKay(dt) {
