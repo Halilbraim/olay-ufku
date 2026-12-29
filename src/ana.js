@@ -5,6 +5,7 @@ import { Hat } from './goruntu/hat.js';
 import { Gok, renk } from './goruntu/gok.js';
 import { Efekt } from './goruntu/efekt.js';
 import { Cizim } from './goruntu/model.js';
+import { hazirla, doldur } from './goruntu/hazirla.js';
 import { Oyuncu } from './oyuncu.js';
 import { Silah } from './silah.js';
 import { Fizik } from './fizik.js';
@@ -24,6 +25,7 @@ const VARS = { hurda: 0, hangar: {}, gemi: 'gemi1', acik: ['gemi1'], enSkor: 0, 
 G.kaydet = () => { if (G.test) return; try { localStorage.setItem(ANAHTAR, JSON.stringify(G.kayit)); } catch { /* gizli pencere */ } };
 addEventListener('error', e => G.hata.push(String(e.message))); addEventListener('unhandledrejection', e => G.hata.push(String(e.reason?.stack || e.reason)));
 
+hazirla(); // dokular ve kayalar arka planda üretilmeye başlar
 const tuval = document.getElementById('tuval');
 const r = new THREE.WebGLRenderer({ canvas: tuval, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
 r.autoClear = true; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping;
@@ -169,9 +171,11 @@ const cubuk = document.querySelector('#yukle u'); const bekle = () => new Promis
 let son = 0;
 function kare(t) { requestAnimationFrame(kare); if (G.test?.elle) return; const ms = t - son; son = t; if (!(ms > 0)) return; const d = Math.min(0.045, ms / 1000); G.sonMs = ms; kaliteIzle(ms); try { adim(d); resim(d); G.ui.guncelle(d); G.ses.guncelle(d); } catch (e) { G.hata.push(e.stack || String(e)); if (G.hata.length < 4) console.error(e); } }
 (async () => {
-  cubuk.style.width = '12%'; await bekle(); await cizim.yukle(); cubuk.style.width = '55%'; await bekle(); G.kaliteUygula(); gorunumKur(0); cubuk.style.width = '75%'; await bekle(); G.oyuncu.sifirla();
+  // tam ekran geçişlerinin derlenmesi hemen başlar: sürücü onları kendi iş parçacıklarında derlerken burada modeller hazırlanır
+  cubuk.style.width = '12%'; await bekle(); G.kaliteUygula(); for (const g of [gok.pisir, gok.gecis, hat.asagi, hat.yukari, hat.son]) r.compile(g.sahne, g.kam); gok.pmrem.compileCubemapShader();
+  await Promise.all([cizim.yukle(), doldur(gok.gur, 'gur')]); cubuk.style.width = '55%'; await bekle(); gorunumKur(0); cubuk.style.width = '75%'; await bekle(); G.oyuncu.sifirla();
   // bütün gölgelendiricileri önden derle ki oyunda takılma olmasın
-  cizim.basla(); for (const ad of cizim.kume.keys()) cizim.ciz(ad, _a.set(0, 0, -200), null, 0.01); cizim.bitir(); for (const s of [efekt.isin, efekt.kure]) { s.g.instanceCount = 1; s.mesh.visible = true; } efekt.izM.visible = true; G.oyuncu.kabuk.visible = true; kameraGuncelle(0.016); try { await r.compileAsync(sahne, kam); } catch { /* eski tarayıcı */ } resim(0.016); cubuk.style.width = '100%'; await document.fonts?.ready; await bekle();
+  cizim.basla(); for (const ad of cizim.kume.keys()) cizim.ciz(ad, _a.set(0, 0, -200), null, 0.01); cizim.bitir(); for (const s of [efekt.isin, efekt.kure]) { s.g.instanceCount = 1; s.mesh.visible = true; } efekt.izM.visible = true; G.oyuncu.kabuk.visible = true; kameraGuncelle(0.016); r.setRenderTarget(hat.ana); /* ekrana derlenen çeşit başkadır; hedef verilmezse her malzeme iki kez derlenir */ try { await r.compileAsync(sahne, kam); } catch { /* eski tarayıcı */ } resim(0.016); cubuk.style.width = '100%'; await document.fonts?.ready; await bekle();
   menuAc(); son = performance.now(); requestAnimationFrame(kare); document.getElementById('yukle').classList.add('git'); G.hazir = true;
 })().catch(e => { G.hata.push(e.stack || String(e)); console.error(e); document.querySelector('#yukle p').textContent = 'Açılamadı: tarayıcında WebGL 2 gerekli'; });
 window.OYUN = G;

@@ -2,7 +2,7 @@
 // Işık yolu denklemi (r_s = 1):  d²x/dλ² = -(3/2) h² x / r⁵ ,  h = |x × v| (korunan açısal momentum)
 import * as THREE from 'three';
 import { Gecis } from './hat.js';
-import { fbm, gurultu } from '../yardimci.js';
+import { doku } from './hazirla.js';
 
 const GURULTU = `
 vec3 h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx)*2.-1.; }
@@ -10,23 +10,10 @@ float gn(vec3 p){ vec3 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);
  return mix(mix(mix(dot(h3(i),f),dot(h3(i+vec3(1,0,0)),f-vec3(1,0,0)),u.x),mix(dot(h3(i+vec3(0,1,0)),f-vec3(0,1,0)),dot(h3(i+vec3(1,1,0)),f-vec3(1,1,0)),u.x),u.y),
             mix(mix(dot(h3(i+vec3(0,0,1)),f-vec3(0,0,1)),dot(h3(i+vec3(1,0,1)),f-vec3(1,0,1)),u.x),mix(dot(h3(i+vec3(0,1,1)),f-vec3(0,1,1)),dot(h3(i+vec3(1,1,1)),f-vec3(1,1,1)),u.x),u.y),u.z); }
 const mat3 R=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);
-float fbm(vec3 p,int n){ float a=.5,s=0.; for(int i=0;i<n;i++){ s+=a*gn(p); p=R*p*2.03+3.1; a*=.5; } return s; }
-float sirt(vec3 p,int n){ float a=.5,s=0.; for(int i=0;i<n;i++){ s+=a*(1.-abs(gn(p))*2.2); p=R*p*2.07+1.7; a*=.5; } return s; }
+uniform int uSifir; // hep 0. Döngü sayısı sabit görünmeyince derleyici döngüleri açmaz: derleme 2,8 sn yerine 0,3 sn, sonuç aynı
+float fbm(vec3 p,int n){ float a=.5,s=0.; for(int i=0;i<n+uSifir;i++){ s+=a*gn(p); p=R*p*2.03+3.1; a*=.5; } return s; }
+float sirt(vec3 p,int n){ float a=.5,s=0.; for(int i=0;i<n+uSifir;i++){ s+=a*(1.-abs(gn(p))*2.2); p=R*p*2.07+1.7; a*=.5; } return s; }
 `;
-
-function gurultuDokusu(n = 256) { // döşenebilir 4 kanallı gürültü
-  const d = new Uint8Array(n * n * 4), T = Math.PI * 2;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const a = (x / n) * T, b = (y / n) * T, R1 = 0.9, i = (y * n + x) * 4;
-    const cx = Math.cos(a) * R1, sx = Math.sin(a) * R1, cy = Math.cos(b) * R1, sy = Math.sin(b) * R1;
-    // 4B simidi 3B'ye katlayarak döşeme
-    const f = (k, s) => { let t = 0, am = 0.5, fr = k; for (let o = 0; o < 4; o++) { t += am * gurultu(cx * fr + s + sy * fr * 0.7, sx * fr + s * 2.1, cy * fr + sy * fr * 0.35 + s * 0.7); fr *= 2; am *= 0.5; } return t; };
-    d[i] = 128 + f(1.6, 3.3) * 210; d[i + 1] = 128 + f(3.1, 17.1) * 210; d[i + 2] = 128 + f(6.2, 31.7) * 210; d[i + 3] = 128 + f(1.1, 47.9) * 210;
-  }
-  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-  return t;
-}
 
 const v = (r, g, b) => new THREE.Vector3(r, g, b);
 const renk = h => { const c = new THREE.Color(h); return v(c.r, c.g, c.b); };
@@ -34,7 +21,7 @@ const renk = h => { const c = new THREE.Color(h); return v(c.r, c.g, c.b); };
 export class Gok {
   constructor(r) {
     this.r = r;
-    this.gur = gurultuDokusu();
+    this.gur = doku(256, 1); // içeriğini ana.js açılışta doldurur
     this.kup = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
     this.kup2 = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
     this.pmrem = new THREE.PMREMGenerator(r);
@@ -62,7 +49,7 @@ export class Gok {
         // kara deliğin çevresi karanlık kalsın ki disk öne çıksın
         c*=mix(.16,1.,smoothstep(.06,.42,acos(clamp(dot(d,delik),-1.,1.))));
         o=vec4(max(c,0.),1.);
-      }`, { yuz: { value: 0 }, c0: { value: v() }, c1: { value: v() }, c2: { value: v() }, c3: { value: v() }, tohum: { value: v() }, eksen: { value: v(0, 1, 0) }, delik: { value: v(0, 0, -1) }, yogun: { value: 1 }, toz: { value: 1 } });
+      }`, { yuz: { value: 0 }, uSifir: { value: 0 }, c0: { value: v() }, c1: { value: v() }, c2: { value: v() }, c3: { value: v() }, tohum: { value: v() }, eksen: { value: v(0, 1, 0) }, delik: { value: v(0, 0, -1) }, yogun: { value: 1 }, toz: { value: 1 } });
 
     this.u = {
       uNeb: { value: null }, uGur: { value: this.gur }, uTers: { value: new THREE.Matrix4() }, uM: { value: new THREE.Matrix3() }, uBH: { value: v(0, 0.15, -1).normalize() },

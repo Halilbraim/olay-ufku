@@ -2,119 +2,13 @@
 // Aynı modelden 200 tane bile olsa tek çizim çağrısı yapılır.
 import * as THREE from 'three';
 import { LISTE, VERI, MAFSAL } from '../modeller.gen.js';
-import { fbm, gurultu, tohumlu, clamp, smooth, TAU } from '../yardimci.js';
-import { kayaKir, gemiAyir } from './kirik.js';
+import { gemiAyir } from './kirik.js';
+import { al, doku, doldur, geoKur } from './hazirla.js';
 
 const _m = new THREE.Matrix4(), _s = new THREE.Vector3(1, 1, 1), _q = new THREE.Quaternion();
 const GEMI = /^(gemi\d|g\d?_|namlu|as_|mekik|yol_)/; // oyuncu gemisinin parçaları
 export const BOS_FX = [0, 0, 1, 0]; // parlama, hasar, ışıma, sıcaklık
 
-function panelDokusu(n = 512) { // döşenebilir gövde panelleri: RG normal, B kir/ton, A pürüz
-  const r = tohumlu(42), h = new Float32Array(n * n), ton = new Float32Array(n * n), pz = new Float32Array(n * n);
-  const bol = (x, y, w, hh, d) => {
-    if (d > 0 && (w > 26 || hh > 26) && (r() < 0.93 || d > 3)) {
-      if (w > hh * (0.6 + r() * 0.9)) { const k = Math.round(w * (0.28 + r() * 0.44)); bol(x, y, k, hh, d - 1); bol(x + k, y, w - k, hh, d - 1); } else { const k = Math.round(hh * (0.28 + r() * 0.44)); bol(x, y, w, k, d - 1); bol(x, y + k, w, hh - k, d - 1); }
-      return;
-    }
-    const yk = 0.55 + r() * 0.3, t = r() * 2 - 1, p = r(), per = r() < 0.2, iz = r() < 0.12;
-    for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) {
-      const k = ((y + j) % n) * n + ((x + i) % n), e = Math.min(i, j, w - 1 - i, hh - 1 - j);
-      h[k] = e < 1 ? 0 : e < 2 ? yk * 0.7 : yk; ton[k] = t; pz[k] = p;
-      if (iz && e > 3 && j % 6 < 2) h[k] = yk * 0.45;
-      if (per && ((i === 4 || i === w - 5) && (j - 4) % 9 === 0) && e >= 4) h[k] = yk + 0.35;
-    }
-  };
-  bol(0, 0, n, n, 9);
-  const d = new Uint8Array(n * n * 4);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = y * n + x, a = h[y * n + ((x + 1) % n)] - h[y * n + ((x + n - 1) % n)], b = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x];
-    const T = (Math.PI * 2) / n, kir = gurultu(Math.cos(x * T) * 3, Math.sin(x * T) * 3 + Math.cos(y * T) * 3, Math.sin(y * T) * 3) + 0.5 * gurultu(Math.cos(x * T) * 9, Math.sin(x * T) * 9 + Math.cos(y * T) * 9, Math.sin(y * T) * 9);
-    d[i * 4] = 128 - a * 90; d[i * 4 + 1] = 128 - b * 90; d[i * 4 + 2] = clamp(128 + ton[i] * 34 + kir * 60 - (h[i] < 0.1 ? 80 : 0), 0, 255); d[i * 4 + 3] = clamp(128 + (pz[i] - 0.5) * 90 + kir * 70, 0, 255);
-  }
-  return doku(d, n);
-}
-function kayaDokusu(n = 512) { // RG normal, B çatlak (Voronoi kenarı), A ton
-  const r = tohumlu(9), K = 9, nk = Array.from({ length: K * K }, () => [r(), r()]), h = new Float32Array(n * n), cat = new Float32Array(n * n), T = Math.PI * 2;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const a = (x / n) * T, b = (y / n) * T, X = Math.cos(a), Y = Math.sin(a), Z = Math.cos(b), W = Math.sin(b);
-    const f = s => gurultu(X * s + W * s * 0.6, Y * s + 3.7, Z * s + W * s * 0.8);
-    const n1 = f(1.3), n2 = f(3.1), n3 = f(7.3), n4 = f(15), n5 = f(27);
-    h[y * n + x] = n1 * 0.6 + (1 - Math.abs(n2) * 2) * 0.35 + n3 * 0.28 + n4 * 0.16 + n5 * 0.1;
-    const u = (x / n + n2 * 0.035 + n3 * 0.015) * K, w = (y / n + n1 * 0.035 + n3 * 0.015) * K, iu = Math.floor(u), iw = Math.floor(w); let d1 = 9, d2 = 9;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = nk[((iw + j + K) % K) * K + ((iu + i + K) % K)], dx = iu + i + p[0] - u, dy = iw + j + p[1] - w, dd = Math.hypot(dx, dy); if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd; }
-    cat[y * n + x] = 1 - smooth(0.0, 0.11, d2 - d1);
-  }
-  const d = new Uint8Array(n * n * 4);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = y * n + x, g = (X, Y) => { const k = ((Y + n) % n) * n + ((X + n) % n); return h[k] - cat[k] * 0.12; };
-    d[i * 4] = clamp(128 - (g(x + 1, y) - g(x - 1, y)) * 760, 0, 255); d[i * 4 + 1] = clamp(128 - (g(x, y + 1) - g(x, y - 1)) * 760, 0, 255); d[i * 4 + 2] = cat[i] * 255; d[i * 4 + 3] = clamp(110 + h[i] * 150, 0, 255);
-  }
-  return doku(d, n);
-}
-function pulDokusu(n = 512, K = 13) { // sürüngen derisi: üst üste binen, ucu sivri pullar. RG normal, B ton, A pürüz
-  const r = tohumlu(77), h = new Float32Array(n * n), kim = new Float32Array(n * n), ton = Array.from({ length: K * K }, () => r() * 2 - 1);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const u = (x / n) * K, v = (y / n) * K; let en = 0, t = 0;
-    for (let s = Math.floor(v) + 1; s >= Math.floor(v) - 1; s--) { const kay = ((s % 2) + 2) % 2 ? 0.5 : 0, c = Math.round(u - kay), dx = u - kay - c, dy = v - s, g = 0.60 * Math.sqrt(Math.max(0, 1 - Math.max(0, dy - 0.25) * 0.78)); if (dy < -0.15 || Math.abs(dx) > g) continue; en = 0.35 + dy * 0.42 + 0.30 * (1 - (dx / g) ** 2) - 0.10 * Math.max(0, 0.10 - Math.abs(dx)) / 0.10 * 0.0; t = ton[(((s + K) % K) * K + ((c + K) % K)) | 0]; break; }
-    h[y * n + x] = en; kim[y * n + x] = t;
-  }
-  const d = new Uint8Array(n * n * 4), g = (X, Y) => h[((Y + n) % n) * n + ((X + n) % n)];
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; d[i * 4] = clamp(128 - (g(x + 1, y) - g(x - 1, y)) * 420, 0, 255); d[i * 4 + 1] = clamp(128 - (g(x, y + 1) - g(x, y - 1)) * 420, 0, 255); d[i * 4 + 2] = clamp(100 + kim[i] * 26 + (h[i] - 0.45) * 150, 0, 255); d[i * 4 + 3] = clamp(118 - kim[i] * 30 + (h[i] < 0.3 ? 40 : 0), 0, 255); }
-  return doku(d, n);
-}
-// Oyuncu gemisi sacı: u gövde boyunca uzanır. İnce ek yerleri, perçin dizileri, kapaklar ve akış yönünde hafif is
-function sacDokusu(n = 512) {
-  const r = tohumlu(7), h = new Float32Array(n * n).fill(0.6), ton = new Float32Array(n * n), pz = new Float32Array(n * n), P = [];
-  const bol = (x, y, w, hh, d) => { if (d > 0 && (w > 118 || hh > 58)) { if (w / 118 > hh / 58) { const k = Math.round(w * (0.3 + r() * 0.4)); bol(x, y, k, hh, d - 1); bol(x + k, y, w - k, hh, d - 1); } else { const k = Math.round(hh * (0.3 + r() * 0.4)); bol(x, y, w, k, d - 1); bol(x, y + k, w, hh - k, d - 1); } } else P.push([x, y, w, hh]); };
-  bol(0, 0, n, n, 12);
-  for (const [x, y, w, hh] of P) {
-    const t = r() * 2 - 1, p = r(), per = r() < 0.55, tip = r(), koy = (i, j, f) => { h[((y + j) % n) * n + ((x + i) % n)] = f; };
-    for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { const k = ((y + j) % n) * n + ((x + i) % n), e = Math.min(i, j); ton[k] = t; pz[k] = p; if (e < 1) h[k] = 0.1; else if (per && ((j === 4 || j === hh - 4) && i % 7 === 3 || (i === 4 || i === w - 4) && j % 7 === 3)) h[k] = 0.95; }
-    if (w > 44 && hh > 26 && tip < 0.62) { // kapak, ızgara ya da oluk
-      const kw = Math.round(w * (0.25 + r() * 0.3)), kh = Math.round(hh * (0.3 + r() * 0.25)), kx = Math.round((w - kw) * (0.2 + r() * 0.6)), ky = Math.round((hh - kh) * (0.3 + r() * 0.4));
-      for (let j = 0; j <= kh; j++) for (let i = 0; i <= kw; i++) { const e = Math.min(i, j, kw - i, kh - j); if (tip < 0.3) { if (e === 0) koy(kx + i, ky + j, 0.15); else if (e === 3 && (i % 6 === 3 || j % 6 === 3)) koy(kx + i, ky + j, 0.9); } else if (tip < 0.48) { if (e > 0 && i % 5 < 2) koy(kx + i, ky + j, 0.12); } else if (j === 0 || j === kh) koy(kx + i, ky + j, 0.2); }
-    }
-  }
-  const d = new Uint8Array(n * n * 4), T = TAU / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = y * n + x, a = h[y * n + ((x + 1) % n)] - h[y * n + ((x + n - 1) % n)], b = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x];
-    const ca = Math.cos(x * T), sa = Math.sin(x * T), cb = Math.cos(y * T), sb = Math.sin(y * T), is = gurultu(ca * 0.9, sa * 0.9 + cb * 9, sb * 9) + 0.6 * gurultu(ca * 2.2 + 4, sa * 2.2 + cb * 24, sb * 24), leke = gurultu(ca * 3, sa * 3 + cb * 3, sb * 3);
-    d[i * 4] = 128 - a * 74; d[i * 4 + 1] = 128 - b * 74; d[i * 4 + 2] = clamp(132 + ton[i] * 11 + is * 26 + leke * 16 - (h[i] < 0.2 ? 62 : 0), 0, 255); d[i * 4 + 3] = clamp(128 + (pz[i] - 0.5) * 50 + is * 60, 0, 255);
-  }
-  return doku(d, n);
-}
-function doku(d, n) { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }
-
-// --- kaya geometrisi: küre + gürültü + krater
-export function kayaGeo(tohum, detay, sivri = 0) {
-  const g0 = new THREE.IcosahedronGeometry(1, detay), poz = g0.attributes.position, n = poz.count, r = tohumlu(tohum * 77 + 5);
-  const s = tohum * 13.7, kr = Array.from({ length: 5 + ((r() * 5) | 0) }, () => { const z = r() * 2 - 1, a = r() * 6.283, q = Math.sqrt(1 - z * z); return [q * Math.cos(a), q * Math.sin(a), z, 0.18 + r() * 0.38]; });
-  const ez = [0.78 + r() * 0.35, 0.72 + r() * 0.35, 0.9 + r() * 0.35];
-  const yuk = (x, y, z) => {
-    let h = 1.04 + fbm(x * 1.0 + s, y * 1.0, z * 1.0, 3) * 0.62;
-    h += (1 - Math.abs(gurultu(x * 2.1 + s, y * 2.1 + 4, z * 2.1)) * 2.4) * 0.07 + fbm(x * 4.2, y * 4.2 + s, z * 4.2, 3) * 0.10;
-    if (sivri) { const k = 2.2, a = gurultu(Math.floor(x * k) + s, Math.floor(y * k), Math.floor(z * k) + 0.5); h += a * sivri; }
-    for (const c of kr) { const d = Math.acos(clamp(x * c[0] + y * c[1] + z * c[2], -1, 1)) / c[3]; if (d < 1.25) h += (d < 1 ? (d * d - 1) * 0.55 : 0) * c[3] * 0.62 + Math.exp(-(((d - 1) / 0.16) ** 2)) * 0.05; }
-    return h;
-  };
-  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), R = new Uint8Array(n * 4), M = new Uint8Array(n * 4), a = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), q = new THREE.Vector3();
-  // düz kırık yüzeyler: rasgele düzlemlerle kes
-  const kes = Array.from({ length: 9 }, () => { const z = r() * 2 - 1, a = r() * 6.283, q = Math.sqrt(1 - z * z); return [q * Math.cos(a), q * Math.sin(a), z, 0.72 + r() * 0.26]; });
-  const yuk0 = yuk; const kesik = (x, y, z) => { let h = yuk0(x, y, z); for (const c of kes) { const n = x * c[0] + y * c[1] + z * c[2]; if (n > 0.2) { const L = c[3] / n, f = h - L; if (f > -0.06) h = f > 0.06 ? L + f * 0.12 : h - (f + 0.06) * (f + 0.06) / 0.24 * 0.88; } } return h; };
-  const nk = (d, o) => { const h = kesik(d.x, d.y, d.z); return o.set(d.x * h * ez[0], d.y * h * ez[1], d.z * h * ez[2]); };
-  let en = 0;
-  for (let i = 0; i < n; i++) {
-    a.fromBufferAttribute(poz, i).normalize(); t1.set(Math.abs(a.x) < 0.8 ? 1 : 0, Math.abs(a.x) < 0.8 ? 0 : 1, 0).cross(a).normalize(); t2.crossVectors(a, t1);
-    const e = 0.035; nk(a, p0); nk(q.copy(a).addScaledVector(t1, e).normalize(), p1); nk(q.copy(a).addScaledVector(t2, e).normalize(), p2);
-    p1.sub(p0); p2.sub(p0); q.crossVectors(p1, p2).normalize(); if (q.dot(a) < 0) q.negate();
-    P.set([p0.x, p0.y, p0.z], i * 3); N.set([q.x, q.y, q.z], i * 3); en = Math.max(en, p0.length());
-    const h = kesik(a.x, a.y, a.z), ao = clamp(0.45 + (h - 0.72) * 1.1, 0.28, 1); R.set([255, 255, 255, ao * 255], i * 4); M.set([5, 225, 0, 0], i * 4);
-  }
-  for (let i = 0; i < P.length; i++) P[i] /= en * 0.86;
-  const g = new THREE.BufferGeometry(), ol = 1 / (en * 0.86); // yüzeyin w yönündeki uzaklığı (kırma için): d ∝ w/ez
-  g.userData.boy = (x, y, z) => { let a = x / ez[0], b = y / ez[1], c = z / ez[2]; const L = Math.hypot(a, b, c); a /= L; b /= L; c /= L; return kesik(a, b, c) * Math.hypot(a * ez[0], b * ez[1], c * ez[2]) * ol; };
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aRenk', new THREE.BufferAttribute(R, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(M, 4, true));
-  return g;
-}
 function kristalGeo() { // altıgen iki uçlu kristal
   const P = [], N = 6, A = [0, 0, 1.0], B = [0, 0, -0.75]; const h = (i, z, r) => [Math.cos((i / N) * 6.2832) * r, Math.sin((i / N) * 6.2832) * r, z];
   for (let i = 0; i < N; i++) { const a = h(i, 0.45, 0.32), b = h(i + 1, 0.45, 0.32), c = h(i, -0.4, 0.36), d = h(i + 1, -0.4, 0.36); P.push(...a, ...b, ...A, ...c, ...d, ...b, ...c, ...b, ...a, ...d, ...c, ...B); }
@@ -123,28 +17,33 @@ function kristalGeo() { // altıgen iki uçlu kristal
   g.setAttribute('aRenk', new THREE.BufferAttribute(R, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(M, 4, true)); return g;
 }
 
+// base64 + gzip çözümü ve akışların geri toplanması (yazan: araclar/paketle.mjs)
+function bayt(s) { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const h = atob(s), n = h.length, d = new Uint8Array(n); for (let i = 0; i < n; i++) d[i] = h.charCodeAt(i); return d; }
+export async function modelAc() {
+  const b = new Uint8Array(await new Response(new Blob([bayt(VERI)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), V = LISTE.reduce((t, k) => t + k[1], 0), I = LISTE.reduce((t, k) => t + k[2], 0);
+  let ust = 0, alt = V * 3, nr = V * 6, rn = V * 9, ml = V * 13, d0 = V * 17; const cik = new Map();
+  for (const [ad, nv, ni, ek] of LISTE) {
+    const p = new Float32Array(nv * 3), nf = new Float32Array(nv * 3), rk = new Uint8Array(nv * 4), mt = new Uint8Array(nv * 4), ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), kp = ek / 32767;
+    for (let c = 0; c < 3; c++) for (let i = c, e = 0; i < p.length; i += 3) { const z = (b[ust++] << 8) | b[alt++]; e = ((e + ((z >>> 1) ^ -(z & 1))) << 16) >> 16; p[i] = e * kp; }
+    for (let c = 0; c < 3; c++) for (let i = c, e = 0; i < nf.length; i += 3) { e = ((e + b[nr++]) << 24) >> 24; nf[i] = e / 127; }
+    for (let c = 0; c < 4; c++) for (let i = c, e = 0; i < rk.length; i += 4) rk[i] = e = (e + b[rn++]) & 255;
+    for (let c = 0; c < 4; c++) for (let i = c, e = 0; i < mt.length; i += 4) mt[i] = e = (e + b[ml++]) & 255;
+    for (let i = 0, en = 0; i < ni; i++, d0++) { const z = b[d0] | (b[d0 + I] << 8) | (b[d0 + 2 * I] << 16), x = en - ((z >>> 1) ^ -(z & 1)); ix[i] = x; if (x >= en) en = x + 1; }
+    cik.set(ad, { p, nf, rk, mt, ix });
+  }
+  return cik;
+}
+
 export class Cizim {
   constructor(sahne) {
     this.sahne = sahne; this.kume = new Map(); this.geo = new Map(); this.parcalar = new Map(); this.malz = new Map(); this.bukum = { f: 0, p: new THREE.Vector3(), R: 1 };
-    this.panel = panelDokusu(); this.kayaT = kayaDokusu(); this.pul = pulDokusu(); this.sac = sacDokusu();
+    this.panel = doku(512); this.kayaT = doku(512); this.pul = doku(512); this.sac = doku(512);
     this.ort = { uKenar: { value: new THREE.Vector3(0.3, 0.4, 0.6) }, uSisR: { value: new THREE.Vector3(0.02, 0.02, 0.04) }, uKA: { value: new THREE.Vector3(0.3, 0.25, 0.2) }, uKB: { value: new THREE.Vector3(0.1, 0.1, 0.1) }, uBuz: { value: 0 }, uZ: { value: 0 }, uPanel: { value: this.panel }, uKaya: { value: this.kayaT } };
   }
 
   async yukle() {
-    const ham = Uint8Array.from(atob(VERI), c => c.charCodeAt(0));
-    const ab = await new Response(new Blob([ham]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    const dv = new DataView(ab);
-    for (const [ad, of] of LISTE) {
-      const nv = dv.getUint32(of, true), ni = dv.getUint32(of + 4, true), ek = dv.getFloat32(of + 8, true); let o = of + 12;
-      const p16 = new Int16Array(ab.slice(o, o + nv * 6)); o += nv * 6;
-      const nrm = new Int8Array(ab.slice(o, o + nv * 3)); o += nv * 3;
-      const rk = new Uint8Array(ab.slice(o, o + nv * 4)); o += nv * 4;
-      const mt = new Uint8Array(ab.slice(o, o + nv * 4)); o += nv * 4;
-      const genis = nv > 65535, ix = genis ? new Uint32Array(ab.slice(o, o + ni * 4)) : new Uint16Array(ab.slice(o, o + ni * 2));
-      const p = new Float32Array(nv * 3); for (let i = 0; i < p.length; i++) p[i] = (p16[i] / 32767) * ek;
-      const nf = new Float32Array(nv * 3); for (let i = 0; i < nf.length; i++) nf[i] = nrm[i] / 127;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nf, 3)); g.setAttribute('aRenk', new THREE.BufferAttribute(rk, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(mt, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    for (const [ad, { p, nf, rk, mt, ix }] of await modelAc()) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nf, 3)); g.setAttribute('aRenk', new THREE.BufferAttribute(rk, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(mt, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1));
       this.geo.set(ad, g);
     }
     const K = { hurda1: 130, hurda2: 130, hurda3: 130, hurda4: 130, kale_plaka: 48, ogutucu_cene: 4, ogutucu_ust: 8, ogutucu_alt: 8, sinek: 60, mizrak: 24, diken: 40, kale: 12, nisanci: 14, tasiyici: 3, taret: 26, sinek_pence: 230, nisanci_halka: 100, kale_cark: 14, tasiyici_kapak: 16, tasiyici_radar: 4, taret_namlu: 30, diken_ok: 520, kapi_cark: 18, ist_halka: 1, ist_govde: 1, maden: 9, vatoz: 7, kruvazor: 7, dikit: 12, fuze: 48, dron: 8, namlu: 8, konteyner: 12, kapi_dugum: 16, gecit: 10, lev_segman: 30, lev_kemik: 30, lev_diken: 60, lev_pul: 90, lev_yele: 14, lev_yuzgecL: 5, lev_yuzgecR: 5, goz_plaka: 20, goz_halka: 6, enkaz1: 10, enkaz2: 14, enkaz3: 10 };
@@ -153,9 +52,10 @@ export class Cizim {
     for (const [ad] of LISTE) this.ekle(ad, this.geo.get(ad), K[ad] || 3, /^lev_/.test(ad) ? 0.21 : GEMI.test(ad) ? 0.42 : D[ad] || 0.3, /^lev_/.test(ad) ? 'deri' : GEMI.test(ad) ? 'gemi' : ad === 'vatoz' ? 'canli' : false);
     const P = { sinek: 4, mizrak: 5, kale: 7, nisanci: 5, tasiyici: 9, taret: 4, konteyner: 5, kapi_dugum: 5, diken: 5, enkaz1: 8, enkaz2: 5, enkaz3: 8, ogutucu_ust: 4, ogutucu_alt: 5, ogutucu: 14, goz_halka: 6, goz_kure: 9, gemi1: 9, gemi2: 8, gemi3: 9, as_govde: 8, mekik: 9, amiral: 16, goz_plaka: 3 };
     for (const [ad, k] of Object.entries(P)) if (this.geo.has(ad)) this.parcaEkle(ad, gemiAyir(this.geo.get(ad), k), { sinek: 26, mizrak: 12, diken: 14, goz_plaka: 10 }[ad] || 6, GEMI.test(ad) ? 0.42 : D[ad] || 0.3, GEMI.test(ad) ? 'gemi' : false);
-    for (let i = 0; i < 5; i++) { const kg = kayaGeo(i + 1, 11); this.ekle('kaya' + i, kg, 70, 0.42, true); this.parcaEkle('kaya' + i, kayaKir(kg, kg.userData.boy, 8, i + 1), 22, 0.42, true); await 0; this.ekle('uzakkaya' + i, kayaGeo(i + 1, 5), 90, 0.42, true); }
-    this.ekle('parca', kayaGeo(9, 2, 0.3), 420, 0.6, true);
-    this.ekle('kristal', kristalGeo(), 520, 0.3, false); this.ekle('akinti', kayaGeo(4, 4), 84, 0.42, true);
+    for (let i = 0; i < 5; i++) { const { g, k } = await al('tas' + i); this.ekle('kaya' + i, geoKur(g), 70, 0.42, true); this.parcaEkle('kaya' + i, k.map(p => ({ g: geoKur(p.d), c: p.c, r: p.r })), 22, 0.42, true); this.ekle('uzakkaya' + i, geoKur(await al('uzak' + i)), 90, 0.42, true); }
+    this.ekle('parca', geoKur(await al('parca')), 420, 0.6, true);
+    this.ekle('kristal', kristalGeo(), 520, 0.3, false); this.ekle('akinti', geoKur(await al('akinti')), 84, 0.42, true);
+    await Promise.all([[this.panel, 'panel'], [this.kayaT, 'kaya'], [this.pul, 'pul'], [this.sac, 'sac']].map(k => doldur(...k)));
   }
 
   parcaEkle(ad, L, kap, det, tur) { this.parcalar.set(ad, L.map((k, i) => { const a = ad + '#' + i; this.ekle(a, k.g, kap, det, tur); this.kume.get(a).m.castShadow = false; return { ad: a, c: k.c, r: k.r }; })); }
