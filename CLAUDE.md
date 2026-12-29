@@ -28,6 +28,8 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 | `goruntu/efekt.js` | Parçacık, ışın, şerit iz |
 | `goruntu/model.js` | Örneklemeli çizim: her kare `cizim.ciz(ad, konum, dönüş, ölçek, fx, ton)` |
 | `goruntu/kirik.js` | Kayayı Voronoi hücrelerine, gemiyi bağlı parçalarına böler (açılışta bir kez) |
+| `goruntu/uretec.js`, `uretec.isci.js` | Açılışta hesaplanan dokular ve kayalar; iki Worker üretir |
+| `goruntu/hazirla.js` | O işleri Worker'lara böler (`PAY`), Worker yoksa ana iş parçacığında yapar; `al(ad)`, `doldur(doku, ad)` |
 | `modeller.gen.js` | Üretilmiş dosya, elle düzenlenmez |
 
 ## Bilinmesi gerekenler
@@ -60,12 +62,18 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - Kalkanın balonu çizilmez. `Oyuncu.catla(yer, yarıçap)` yalnız kalkan darbe alınca küçük bir cam çatlağı açar; atılırken ve dolarken hiçbir şey görünmez.
 - `ciz` çağrısında `fx[3]` (w) eksi verilirse cisim uzak siste kaybolmaz; yalnız `uzak.js` kullanır.
 - `uret.ps1 -Onizle` önizleme çizerken takılabiliyor. Tek model için: `blender -b --factory-startup -P blender\modeller.py -- <ad>`, ardından `npm run modeller`.
+- Açılış: tam ekran geçişlerinin derlenmesi modeller hazırlanırken sürer. `getProgramParameter` gibi bekleten bir çağrı (ya da erken çizim) bunu sıraya sokar. `compileAsync` öncesi hedef `hat.ana` olmalı, yoksa her malzeme iki kez derlenir.
+- `gok.js` içindeki `uSifir` hep 0'dır ama silme: döngü sayısı sabit görünürse Windows'ta tek gölgelendirici 2,8 saniye derlenir.
+- `modeller.gen.js` fark kodludur; `paketle.mjs` yazar, `model.js` içindeki `modelAc` okur, ikisi birlikte değişir.
+- Gölge geçişi yalnız gemiye yakın örnekleri çizer (`Cizim._golge`, `k.g`). Gölge kutusunu (`isik.shadow.camera`) büyütürsen oradaki sınırı da büyüt.
+- `G.tel` telefon ve tablettir: kalite 0,79'dan başlar, son değer `kayit.olcek` içinde saklanır, küçük kayalar `uzakkaya` modeliyle çizilir. Bilgisayarda bu yolların hiçbiri çalışmaz. `G.az` "Düşük" görüntü ayarıdır.
 
 ## Testler
 - `test/fizik.mjs` momentum, enerji, dönme, soğuma (tarayıcısız)
 - `test/sentez.mjs` bütün ses çeşitleri ve tanımsız ses çağrısı (tarayıcısız)
 - `test/canli.mjs [adres]` GitHub Pages linkini (ya da verilen adresi) açıp oyunu başlatır (`npm test` içinde değildir)
-- `test/acilis.mjs` derlenmiş dosyanın açılış profili (`npm test` içinde değildir)
+- `test/acilis.mjs [dosya] [yavaşlatma]` derlenmiş dosyanın açılış profili (`npm test` içinde değildir)
+- `test/mobil.mjs [dosya] [sektörler] [yavaşlatma]` telefon benzetiminde açılış ve kare süresi; iki derlemeyi kıyaslamak içindir (`npm test` içinde değildir)
 - `test/iscisiz.mjs` Worker engelliyken sesler üretiliyor mu (`npm test` içinde değildir)
 - `test/akis.mjs` gerçek fare/klavye ile menüden Yeni Döngü'ye
 - `test/evrim.mjs` 5 evrim ve tam donanım, 3 gemi, bosslu ve bosssuz

@@ -2,6 +2,7 @@
 // Aynı modelden 200 tane bile olsa tek çizim çağrısı yapılır.
 import * as THREE from 'three';
 import { LISTE, VERI, MAFSAL } from '../modeller.gen.js';
+import { G } from '../g.js';
 import { gemiAyir } from './kirik.js';
 import { al, doku, doldur, geoKur } from './hazirla.js';
 
@@ -36,7 +37,7 @@ export async function modelAc() {
 
 export class Cizim {
   constructor(sahne) {
-    this.sahne = sahne; this.kume = new Map(); this.geo = new Map(); this.parcalar = new Map(); this.malz = new Map(); this.bukum = { f: 0, p: new THREE.Vector3(), R: 1 };
+    this.sahne = sahne; this.kume = new Map(); this.geo = new Map(); this.parcalar = new Map(); this.malz = new Map(); this.bukum = { f: 0, p: new THREE.Vector3(), R: 1 }; this.golge = { p: new THREE.Vector3(), y: new THREE.Vector3(0, 1, 0) }; // golge: geminin yeri ve ışığın yönü (ana.js verir)
     this.panel = doku(512); this.kayaT = doku(512); this.pul = doku(512); this.sac = doku(512);
     this.ort = { uKenar: { value: new THREE.Vector3(0.3, 0.4, 0.6) }, uSisR: { value: new THREE.Vector3(0.02, 0.02, 0.04) }, uKA: { value: new THREE.Vector3(0.3, 0.25, 0.2) }, uKB: { value: new THREE.Vector3(0.1, 0.1, 0.1) }, uBuz: { value: 0 }, uZ: { value: 0 }, uPanel: { value: this.panel }, uKaya: { value: this.kayaT } };
   }
@@ -52,7 +53,7 @@ export class Cizim {
     for (const [ad] of LISTE) this.ekle(ad, this.geo.get(ad), K[ad] || 3, /^lev_/.test(ad) ? 0.21 : GEMI.test(ad) ? 0.42 : D[ad] || 0.3, /^lev_/.test(ad) ? 'deri' : GEMI.test(ad) ? 'gemi' : ad === 'vatoz' ? 'canli' : false);
     const P = { sinek: 4, mizrak: 5, kale: 7, nisanci: 5, tasiyici: 9, taret: 4, konteyner: 5, kapi_dugum: 5, diken: 5, enkaz1: 8, enkaz2: 5, enkaz3: 8, ogutucu_ust: 4, ogutucu_alt: 5, ogutucu: 14, goz_halka: 6, goz_kure: 9, gemi1: 9, gemi2: 8, gemi3: 9, as_govde: 8, mekik: 9, amiral: 16, goz_plaka: 3 };
     for (const [ad, k] of Object.entries(P)) if (this.geo.has(ad)) this.parcaEkle(ad, gemiAyir(this.geo.get(ad), k), { sinek: 26, mizrak: 12, diken: 14, goz_plaka: 10 }[ad] || 6, GEMI.test(ad) ? 0.42 : D[ad] || 0.3, GEMI.test(ad) ? 'gemi' : false);
-    for (let i = 0; i < 5; i++) { const { g, k } = await al('tas' + i); this.ekle('kaya' + i, geoKur(g), 70, 0.42, true); this.parcaEkle('kaya' + i, k.map(p => ({ g: geoKur(p.d), c: p.c, r: p.r })), 22, 0.42, true); this.ekle('uzakkaya' + i, geoKur(await al('uzak' + i)), 90, 0.42, true); }
+    for (let i = 0; i < 5; i++) { const { g, k } = await al('tas' + i); this.ekle('kaya' + i, geoKur(g), 70, 0.42, true); this.parcaEkle('kaya' + i, k.map(p => ({ g: geoKur(p.d), c: p.c, r: p.r })), 22, 0.42, true); this.ekle('uzakkaya' + i, geoKur(await al('uzak' + i)), 90, 0.42, true); if (G.tel) this.kume.get('kaya' + i).uz = this.kume.get('uzakkaya' + i); }
     this.ekle('parca', geoKur(await al('parca')), 420, 0.6, true);
     this.ekle('kristal', kristalGeo(), 520, 0.3, false); this.ekle('akinti', geoKur(await al('akinti')), 84, 0.42, true);
     await Promise.all([[this.panel, 'panel'], [this.kayaT, 'kaya'], [this.pul, 'pul'], [this.sac, 'sac']].map(k => doldur(...k)));
@@ -65,7 +66,8 @@ export class Cizim {
     g.setAttribute('iFx', fx); g.setAttribute('iTon', tn);
     const m = new THREE.InstancedMesh(g, this.malzeme(det, kaya), kap);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.visible = false; m.castShadow = /^(gemi\d$|g\d_|namlu|dron|kaya\d$|enkaz\d$|lev_)/.test(ad); /* gölge kutusu yalnız geminin çevresidir: uzaktaki düşmanı oraya çizmek boşa iş */ m.receiveShadow = true;
-    this.sahne.add(m); this.kume.set(ad, { m, fx: fx.array, tn: tn.array, mt: m.instanceMatrix.array, afx: fx, atn: tn, kap, n: 0 });
+    const k = { m, fx: fx.array, tn: tn.array, mt: m.instanceMatrix.array, afx: fx, atn: tn, kap, n: 0, g: 0, yar: 0, uz: null }; this.sahne.add(m); this.kume.set(ad, k);
+    if (m.castShadow) { g.computeBoundingSphere(); k.yar = g.boundingSphere.center.length() + g.boundingSphere.radius; m.onBeforeShadow = () => { m.count = k.g; }; m.onAfterShadow = () => { m.count = k.n; }; }
   }
 
   malzeme(det, tur) { // aynı ayrıntı ölçeğini kullanan bütün modeller tek malzemeyi paylaşır
@@ -145,16 +147,22 @@ export class Cizim {
     return m;
   }
 
-  basla() { for (const k of this.kume.values()) k.n = 0; }
+  basla() { for (const k of this.kume.values()) k.n = k.g = 0; }
   // ölçek: sayı ya da Vector3
   ciz(ad, p, q, s = 1, fx = BOS_FX, ton = null) {
-    const k = this.kume.get(ad); if (!k || k.n >= k.kap) return;
+    let k = this.kume.get(ad); if (k?.uz && s < (14 - p.z) * 0.03 && k.uz.n < k.uz.kap) k = k.uz; /* telefonda ekranda ~20 pikselden küçük kaya */ if (!k || k.n >= k.kap) return;
     if (typeof s === 'number') _s.set(s, s, s); else _s.copy(s);
-    const i = k.n++; _m.compose(p, q || _q.identity(), _s); if (this.bukum.f > 0) this._gelgit(p); _m.toArray(k.mt, i * 16); this._ek(k, i, fx, ton);
+    const i = k.n++; _m.compose(p, q || _q.identity(), _s); if (this.bukum.f > 0) this._gelgit(p); _m.toArray(k.mt, i * 16); this._ek(k, i, fx, ton); if (k.yar) this._golge(k, i);
+  }
+  // Gölge kutusu yalnız geminin çevresidir. Oraya düşebilecek örnekler dizinin başında toplanır, gölge geçişi yalnız ilk k.g taneyi çizer.
+  _golge(k, i) {
+    const { p, y } = this.golge, m = k.mt, o = i * 16, X = m[o + 12] - p.x, Y = m[o + 13] - p.y, Z = m[o + 14] - p.z, t = X * y.x + Y * y.y + Z * y.z, R = k.yar * Math.sqrt(Math.max(m[o] ** 2 + m[o + 1] ** 2 + m[o + 2] ** 2, m[o + 4] ** 2 + m[o + 5] ** 2 + m[o + 6] ** 2, m[o + 8] ** 2 + m[o + 9] ** 2 + m[o + 10] ** 2)), u = 14.5 + R;
+    if (X * X + Y * Y + Z * Z - t * t > u * u || t > 27 + R || t < -36 - R) return; const j = k.g++; if (j === i) return;
+    for (const [d, n] of [[m, 16], [k.fx, 4], [k.tn, 3]]) for (let q = 0; q < n; q++) { const e = d[j * n + q]; d[j * n + q] = d[i * n + q]; d[i * n + q] = e; }
   }
   // gelgit: karadeliğe bakan doğrultuda uzama, dik doğrultularda incelme (e·c² = 1, hacim korunur).  sütun' = c·s + (e-c)·d·(d·s)
   _gelgit(p) { const b = this.bukum, x = b.p.x - p.x, y = b.p.y - p.y, z = b.p.z - p.z, u = Math.hypot(x, y, z); if (u > b.R || u < 0.05) return; const w = 1 - u / b.R, e = 1 + b.f * 3.4 * w * w * w, c = 1 / Math.sqrt(e), a = _m.elements, X = x / u, Y = y / u, Z = z / u; for (let i = 0; i < 12; i += 4) { const k = (e - c) * (X * a[i] + Y * a[i + 1] + Z * a[i + 2]); a[i] = c * a[i] + k * X; a[i + 1] = c * a[i + 1] + k * Y; a[i + 2] = c * a[i + 2] + k * Z; } }
-  cizM(ad, mat, fx = BOS_FX, ton = null) { const k = this.kume.get(ad); if (!k || k.n >= k.kap) return; const i = k.n++; mat.toArray(k.mt, i * 16); this._ek(k, i, fx, ton); }
+  cizM(ad, mat, fx = BOS_FX, ton = null) { const k = this.kume.get(ad); if (!k || k.n >= k.kap) return; const i = k.n++; mat.toArray(k.mt, i * 16); this._ek(k, i, fx, ton); if (k.yar) this._golge(k, i); }
   _ek(k, i, fx, ton) {
     k.fx[i * 4] = fx[0]; k.fx[i * 4 + 1] = fx[1]; k.fx[i * 4 + 2] = fx[2]; k.fx[i * 4 + 3] = fx[3];
     if (ton) { k.tn[i * 3] = ton[0]; k.tn[i * 3 + 1] = ton[1]; k.tn[i * 3 + 2] = ton[2]; } else k.tn[i * 3] = k.tn[i * 3 + 1] = k.tn[i * 3 + 2] = 1;

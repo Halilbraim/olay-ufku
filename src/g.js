@@ -25,4 +25,6 @@ export const G = {
   sinir: { x: 15, y0: -7.5, y1: 8 },
   ayar: null, kayit: null,
   hata: [],
+  tel: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches, // telefon ya da tablet: daha hafif başlar
+  az: false,             // "Düşük" görüntü ayarı: arka plan seyrelir
 };

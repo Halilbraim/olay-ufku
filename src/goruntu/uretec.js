@@ -123,5 +123,5 @@ export function kayaGeo(tohum, detay, sivri = 0) {
 // Worker sınırından yalnız düz diziler geçer
 const duz = g => Object.fromEntries(Object.entries(g.attributes).map(([ad, a]) => [ad, a.array]));
 const URET = { panel: panelDokusu, kaya: kayaDokusu, pul: pulDokusu, sac: sacDokusu, gur: gurultuDokusu, parca: () => duz(kayaGeo(9, 2, 0.3)), akinti: () => duz(kayaGeo(4, 4)) };
-for (let i = 0; i < 5; i++) { URET['tas' + i] = () => { const g = kayaGeo(i + 1, 11); return { g: duz(g), k: kayaKir(g, g.userData.boy, 8, i + 1).map(p => ({ d: duz(p.g), c: p.c, r: p.r })) }; }; URET['uzak' + i] = () => duz(kayaGeo(i + 1, 5)); }
+for (let i = 0; i < 5; i++) { URET['tas' + i] = () => { const g = kayaGeo(i + 1, 11); return { g: duz(g), k: kayaKir(g, g.userData.boy, 8, i + 1).map(p => ({ d: duz(p.g), c: p.c, r: p.r })) }; }; URET['uzak' + i] = () => duz(kayaGeo(i + 1, 5)); URET['uzaz' + i] = () => duz(kayaGeo(i + 1, 3)); }
 export const uret = ad => URET[ad]();

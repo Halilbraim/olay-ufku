@@ -45,14 +45,14 @@ const soklar = []; hat.sok = (p, g) => { soklar.push({ p: p.clone(), g, t: 0 });
 let olcek = 1, enOlcek = 1, sonKalite;
 function boyut() { const w = innerWidth, h = innerHeight; G.oran = w / h; kam.aspect = w / h; const d = Math.min(devicePixelRatio || 1, 1.5) * olcek; r.setSize(Math.round(w * d), Math.round(h * d), false); hat.boyut(w * d, h * d); gok.boyut(w * d, h * d); G.sinir.x = clamp(8.6 * G.oran, 6, 15); G.ui.boyut(); }
 // çözünürlükle birlikte inip çıkan ayarlar: kenar yumuşatma, gökyüzü adımı, gölge
-function kademe() { const k = olcek >= 0.8 ? 0 : olcek >= 0.62 ? 1 : 2; hat.ornek = [4, 2, 0][k]; gok.u.uAdim.value = k ? 64 : 90; gok.olcek = k > 1 ? 0.75 : 1; isik.castShadow = k < 2; }
-G.kaliteUygula = () => { const k = G.ayar.kalite, hizli = k === 'dusuk'; enOlcek = hizli ? 0.72 : 1; if (k !== sonKalite) { sonKalite = k; olcek = enOlcek; Object.assign(olcum, { L: [], T: 16.9, bek: 0, kez: 0, yon: 0, bos: 0, once: 0 }); } efekt.kalite = hizli ? 0.55 : 1; if (hizli) { hat.ornek = 0; gok.olcek = 0.6; gok.u.uAdim.value = 52; isik.castShadow = false; } else kademe(); boyut(); };
+function kademe() { const k = olcek >= 0.8 ? 0 : olcek >= 0.62 ? 1 : 2; hat.ornek = [4, 2, 0][k]; gok.u.uAdim.value = k || G.tel ? 64 : 90; gok.olcek = G.tel ? [0.85, 0.75, 0.65][k] : k > 1 ? 0.75 : 1; isik.castShadow = k < 2; if (G.tel) { efekt.kalite = k > 1 ? 0.6 : 1; if (G.ayar.kalite === 'oto') G.kayit.olcek = olcek; /* sonraki açılış buradan başlar */ } }
+G.kaliteUygula = () => { const k = G.ayar.kalite, hizli = k === 'dusuk'; enOlcek = hizli ? 0.72 : 1; if (k !== sonKalite) { sonKalite = k; olcek = k === 'oto' && G.tel ? clamp(G.kayit.olcek || 0.79, 0.5, 1) : enOlcek; Object.assign(olcum, { L: [], T: 16.9, bek: 0, kez: 0, yon: 0, bos: 0, once: 0 }); } G.az = hizli; efekt.kalite = hizli ? 0.55 : 1; if (hizli) { hat.ornek = 0; gok.olcek = 0.6; gok.u.uAdim.value = 52; isik.castShadow = false; } else kademe(); boyut(); };
 addEventListener('resize', boyut);
 // "Otomatik": kare aralığı uzarsa çözünürlüğü düşürür, yer açılınca geri yükseltir. Aralık ekranın tazeleme süresinden (T) kısa olamaz: 60 Hz ekranda 16,7 ms
 // yük belirtisi değil, en iyi değerdir. Bu yüzden eşikler ölçülen T'ye göre kurulur. Üst üste iki düşürme boşa gittiyse sınır ekrandır: T düzeltilir, boşa giden düşürmeler geri alınır.
 const olcum = { L: [], T: 16.9, bek: 0, kez: 0, yon: 0, bos: 0, once: 0, geriO: 1 };
 function kaliteIzle(ms) {
-  if (G.ayar.kalite !== 'oto' || document.hidden || ms > 200) return; const m = olcum; m.L.push(ms); if (m.L.length < 45) return; const L = m.L.sort((a, b) => a - b), o = L.reduce((a, b) => a + b, 0) / L.length, c = L[9]; m.L = []; G.kareMs = o; m.bek--; m.T = Math.min(m.T, c);
+  if (G.ayar.kalite !== 'oto' || document.hidden || ms > 200) return; const m = olcum; m.L.push(ms); if (m.L.length < 45 && !(G.tel && m.L.length > 13 && m.L.reduce((a, b) => a + b, 0) > 600)) return; /* yavaş telefonda 45 kareyi beklemek 2 saniye sürerdi */ const L = m.L.sort((a, b) => a - b), o = L.reduce((a, b) => a + b, 0) / L.length, c = L[Math.floor(L.length * 0.2)]; m.L = []; G.kareMs = o; m.bek--; m.T = Math.min(m.T, c);
   if (m.once) { m.bos = o > m.once * 0.96 ? m.bos + 1 : 0; m.once = 0; if (m.bos > 1 && c > m.T * 1.1) { m.T = Math.min(16.9, c); m.bos = 0; if (o < m.T * 1.17) { olcek = m.geriO; kademe(); boyut(); return; } } }
   const dus = Math.max(14.5, m.T * 1.17), cik = Math.max(9, m.T * 1.04);
   if (o > dus) { if (olcek <= 0.5) return; m.once = o; if (!m.bos) m.geriO = olcek; if (m.yon > 0) m.kez = Math.min(3, m.kez + 1); m.yon = -1; olcek = Math.max(0.5, olcek * (o > 24 ? 0.8 : 0.9)); m.bek = 14 << m.kez; /* yükseltmek her tutmadığında daha uzun bekler */ }
@@ -67,7 +67,7 @@ const dev = Array.from({ length: 7 }, (_, i) => { const s = i % 2 ? 1 : -1; retu
 const hurdalik = Array.from({ length: 9 }, (_, i) => { const s = i % 2 ? 1 : -1; return { ad: 'enkaz' + ((i % 3) + 1), x: s * rnd(32, 95), y: rnd(-45, 48), z: i * 66 + rnd(30), s: rnd(2.2, 5.5), q: rasgeleQuat(), e: rasgeleYon(v3()), w: rnd(0.02, 0.12), k: 0.5, L: 600, t: [1.6, 0.4, 0.1] }; });
 const dekor = new Dekor(dev, hurdalik);
 function cevreCiz(dt) {
-  const y = G.gorunum, L0 = 450; let n = y === 3 ? 110 : y === 2 ? 90 : 165; if (efekt.kalite < 1) n >>= 1;
+  const y = G.gorunum, L0 = 450; let n = y === 3 ? 110 : y === 2 ? 90 : G.tel ? 130 : 165; if (G.az) n >>= 1;
   const ciz = (u, L) => { const z = ((u.z + G.mesafe * u.k) % L) - L + 24; u.pz = z; _a.set(u.x, u.y, z); _q.setFromAxisAngle(u.e, u.w * dt); u.q.premultiply(_q); cizim.ciz(u.ad, _a, u.q, u.s * smooth(-L + 24, -L + 70, z), undefined, u.t); };
   for (let i = 0; i < n; i++) ciz(uzak[i], L0); for (let i = 0; i < (y === 2 ? 3 : 7); i++) ciz(dev[i], 640); if (y === 2) for (const u of hurdalik) ciz(u, 600); dekor.ciz(dt);
 }
@@ -77,7 +77,7 @@ function gorunumKur(i) {
   isik.color.set(b.isik[0]); isik.intensity = b.isik[1]; dolgu.color.set(b.dolgu[0]); dolgu.intensity = b.dolgu[1] * 1.6; isikYon.set(...b.gok.isikYon).normalize(); dolgu.position.copy(isikYon).multiplyScalar(-10).setY(-4).add(_a.set(0, 0, 3));
   s(efekt.sis.m.uniforms.uS1, b.sisR[0], 0.16); s(efekt.sis.m.uniforms.uS2, b.sisR[1], 0.22); s(efekt.toz.m.uniforms.uRenk, b.gok.c3, 0.9); hat.u.uGolge.value.set(...b.golge); hat.u.uParlak.value.set(...b.parlak);
 }
-const isikYon = v3(-0.6, 0.6, 0.5);
+const isikYon = v3(-0.6, 0.6, 0.5); cizim.golge = { get p() { return G.oyuncu.p; }, y: isikYon };
 
 // ------------------------------------------------------------------ uçuş akışı
 function istSifir() { G.ist = { hasar: 0, verilen: 0, atis: 0, isabet: 0, siyir: 0, sure: 0, atil: 0 }; }

@@ -30,7 +30,7 @@ export class Dekor {
     this.akan = Array.from({ length: 84 }, (_, i) => ({ u: r(), kol: i % 3, w: 0.022 + r() * 0.012, sap: r() * 2 - 1, sap2: r() * 2 - 1, s: 0.8 + r() * r() * 3.2, q: rasgeleQuat() })); this.halka = 12; this.gor = 1;
     this.kayan = null; this.kT = 3;
   }
-  ciz(dt) { this.t += dt; const az = G.efekt.kalite < 1; [this.demir, this.buz, this.filo, this.ufuk][G.gorunum]?.call(this, dt, az); this.uzak.ciz(dt); this.yildizKay(dt); }
+  ciz(dt) { this.t += dt; const az = G.az; [this.demir, this.buz, this.filo, this.ufuk][G.gorunum]?.call(this, dt, az); this.uzak.ciz(dt); this.yildizKay(dt); }
 
   // seyrek kayan yıldız: gökte ince, kısa bir çizgi
   yildizKay(dt) {

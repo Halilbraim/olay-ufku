@@ -23,7 +23,7 @@ export class Arayuz {
     $('gec').addEventListener('click', () => { G.ses.baslat(); G.gec(); });
     this.ek.addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (!b || b.disabled) return; G.ses.baslat(); this.is?.[b.dataset.is]?.(b.dataset.v, b); }); this.ek.addEventListener('pointerover', e => { const b = e.target.closest('button'); if (b && b !== this.sonB) { this.sonB = b; G.ses.cal('tik'); } });
   }
-  boyut() { const d = Math.min(2, devicePixelRatio || 1); this.w = innerWidth; this.h = innerHeight; this.c.width = this.w * d; this.c.height = this.h * d; this.d = d; }
+  boyut() { const d = Math.min(G.tel ? 1.5 : 2, devicePixelRatio || 1); this.w = innerWidth; this.h = innerHeight; this.c.width = this.w * d; this.c.height = this.h * d; this.d = d; }
   yaz(id, v) { if (this.eski[id] !== v) { this.eski[id] = v; $(id).textContent = v; } }
   olc(id, v) { v = Math.round(clamp(v) * 1000) / 1000; if (this.eski[id] !== v) { this.eski[id] = v; $(id).style.transform = `scaleX(${v})`; } }
   sinif(id, s, v) { const k = id + s; if (this.eski[k] !== v) { this.eski[k] = v; $(id).classList.toggle(s, v); } }
