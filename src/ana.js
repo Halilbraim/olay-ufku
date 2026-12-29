@@ -16,11 +16,11 @@ import { hedefleriGuncelle, hedefleriCiz } from './dusman.js';
 import { Ses } from './ses.js';
 import { Girdi } from './girdi.js';
 import { Arayuz } from './arayuz.js';
-import { Hikaye, ACILIS, SON, YIL, HARF, KISI } from './hikaye.js';
+import { Hikaye, ACILIS, SON, YIL, HARF } from './hikaye.js';
 import { clamp, damp, lerp, rnd, rndi, pick, smooth, v3, TAU, rasgeleYon, rasgeleQuat } from './yardimci.js';
 
 const ANAHTAR = 'olay-ufku-v1', q = new URLSearchParams(location.search);
-const VARS = { hurda: 0, hangar: {}, gemi: 'gemi1', acik: ['gemi1'], enSkor: 0, enSektor: 0, bitis: 0, kosu: 0, gorulen: {}, kutu: {}, duyuldu: {}, dusen: [], sonSektor: 0, ayar: { ses: 0.8, muzik: 0.75, efekt: 0.85, telsiz: 0.8, kontrol: 'klavye', oto: false, sarsinti: true, sayilar: true, tersY: false, kalite: 'oto' } };
+const VARS = { hurda: 0, hangar: {}, gemi: 'gemi1', acik: ['gemi1'], enSkor: 0, enSektor: 0, bitis: 0, kosu: 0, gorulen: {}, kutu: {}, duyuldu: {}, dusen: [], sonSektor: 0, ayar: { ses: 0.8, muzik: 0.75, efekt: 0.85, kontrol: 'klavye', oto: false, sarsinti: true, sayilar: true, tersY: false, kalite: 'oto' } };
 { let k = {}; try { k = JSON.parse(localStorage.getItem(ANAHTAR)) || {}; } catch { /* kayıt yoksa sıfırdan */ } G.kayit = { ...structuredClone(VARS), ...k, ayar: { ...VARS.ayar, ...k.ayar } }; if (!GEMILER[G.kayit.gemi]) G.kayit.gemi = 'gemi1'; G.ayar = G.kayit.ayar; }
 G.kaydet = () => { if (G.test) return; try { localStorage.setItem(ANAHTAR, JSON.stringify(G.kayit)); } catch { /* gizli pencere */ } };
 addEventListener('error', e => G.hata.push(String(e.message))); addEventListener('unhandledrejection', e => G.hata.push(String(e.reason?.stack || e.reason)));
@@ -102,28 +102,28 @@ function gecisGuncelle(d) {
 }
 // ------------------------------------------------------------------ açılış: Fener, kelime, iniş (yalnız ilk koşuda; arşivden yeniden izlenir)
 const ACT = 30.4;
-function acilisBasla(sonra) { G.ui.kapat(); G.ui.kip('acilis'); acilis.t = 0; acilis.n = 0; acilis.sonra = sonra; G.kayit.duyuldu.acilis = 1; G.kaydet(); G.ses.muzik('acilis'); acilis.soz = ACILIS.map(a => G.ses.konusUret(a.y, 'deniz', { hiz: 0.94, nefes: 0.12, par: 0.08 }, true)); }
+function acilisBasla(sonra) { G.ui.kapat(); G.ui.kip('acilis'); acilis.t = 0; acilis.n = 0; acilis.sonra = sonra; G.kayit.duyuldu.acilis = 1; G.kaydet(); G.ses.muzik('acilis'); }
 function acilisGuncelle(d) {
-  const E = acilis, t = (E.t += d); if (E.t - d <= 0) E.dud = 0; if (t > 7.4 && !E.dud) { E.dud = 1; G.ses.cal('duduk'); } while (E.n < ACILIS.length && t > ACILIS[E.n].t) { const a = ACILIS[E.n]; G.ui.altyazi('deniz', a.y, a.sn); G.ses.konusCal(E.soz[E.n]); if (a.harf !== undefined) { G.ui.kelime(a.harf, true); G.ses.cal('harf'); G.ses.kelime?.(0, 1); } E.n++; }
+  const E = acilis, t = (E.t += d); if (E.t - d <= 0) E.dud = 0; if (t > 7.4 && !E.dud) { E.dud = 1; G.ses.cal('duduk'); } while (E.n < ACILIS.length && t > ACILIS[E.n].t) { const a = ACILIS[E.n]; G.ui.altyazi('deniz', a.y, a.sn); if (a.harf !== undefined) { G.ui.kelime(a.harf, true); G.ses.cal('harf'); G.ses.kelime?.(0, 1); } E.n++; }
   if (t > 24.4 && E.n) G.ui.kelimeKapat(); hat.u.uKarar.value = 1 - smooth(0, 2.2, t); G.hiz = damp(G.hiz, t > 25 ? 120 : 8, 1, d); if (t > 27.4 && !E.mot) { E.mot = true; G.ses.cal('evrim'); } if (t > ACT) { E.mot = false; hat.u.uKarar.value = 0; G.ui.altyaziKapat(); E.sonra(); }
 }
 const ucus = () => { const f = () => G.basla(+(q.get('sektor') || 0)); G.ses.baslat(); if (G.kayit.duyuldu.acilis || q.get('sektor') || !G.hikaye.acik) { G.ses.cal('evrim'); f(); } else acilisBasla(f); };
 // "Geç" düğmesi: bulunduğu sahnenin son ânına atlar
-G.gec = () => { if (G.kip === 'acilis') { acilis.t = Math.max(acilis.t, ACT); acilis.n = 99; G.ses.konusSus(); } else if (G.kip === 'gecis' && gecis.t < gecis.T - 2.6) { gecis.t = gecis.T - 2.6; gecis.evre = 4; G.hikaye.sus(); G.hikaye.yil = YIL[gecis.s + 1][0]; G.ui.kelimeKapat(); } else if (G.kip === 'son' && bitis.t < BT - 1.1) { bitis.t = BT - 1.1; bitis.n = 99; bitis.harf = 11; G.ses.konusSus(); G.ui.altyaziKapat(); G.ui.kelimeKapat(); } };
+G.gec = () => { if (G.kip === 'acilis') { acilis.t = Math.max(acilis.t, ACT); acilis.n = 99; } else if (G.kip === 'gecis' && gecis.t < gecis.T - 2.6) { gecis.t = gecis.T - 2.6; gecis.evre = 4; G.hikaye.sus(); G.hikaye.yil = YIL[gecis.s + 1][0]; G.ui.kelimeKapat(); } else if (G.kip === 'son' && bitis.t < BT - 1.1) { bitis.t = BT - 1.1; bitis.n = 99; bitis.harf = 11; G.ui.altyaziKapat(); G.ui.kelimeKapat(); } };
 
 // ------------------------------------------------------------------ son: ufka düşüş ve kelimenin tamamı
 // 0-16 sn: kara deliğe iniş, İlk Işık belirir. 7,5-14 sn: kelimenin kalanı normal hızına kavuşur. 17-46: konuşma. 46-49: ufuk. 49-66: Fener.
 const BT = 71.5, KT = 7.5, HARF_T = [4.35, 4.8, 5.4, 5.6, 6.5]; // kelimenin başladığı an ve son beş harfin (E Y D İ N) zamanları
-function bitisBasla() { G.ui.kip('son'); G.hikaye.sus(); G.ui.kapat(); Object.assign(bitis, { t: 0, n: 0, harf: 6, kel: 0, ses: 0, sa: 0, d0: gok.uzak, bh: gok.bh.clone(), kutu: G.hikaye.tamamla(3) }); bitis.anne = 0; bitis.soz = SON.map(a => (a.kim === 'ada' && !a.kara ? G.ses.konusUret(a.y, KISI[a.kim].ses, { ...KISI[a.kim].ek, par: 1 }) : null)); G.ses.muzik('son'); G.ses.cal('tekillik'); G.kayit.bitis++; G.hikaye.yil = YIL[4][0]; kazancYaz(); }
+function bitisBasla() { G.ui.kip('son'); G.hikaye.sus(); G.ui.kapat(); Object.assign(bitis, { t: 0, n: 0, harf: 6, kel: 0, ses: 0, sa: 0, d0: gok.uzak, bh: gok.bh.clone(), kutu: G.hikaye.tamamla(3) }); bitis.anne = 0; G.ses.muzik('son'); G.ses.cal('tekillik'); G.kayit.bitis++; G.hikaye.yil = YIL[4][0]; kazancYaz(); }
 function bitisGuncelle(d) {
   const E = bitis, t = (E.t += d), k = smooth(0, 15, t), dus = smooth(45.5, 49, t), o = G.oyuncu, kisa = !G.hikaye.acik; if (kisa && t < BT - 6 && t > 6) E.t = BT - 6;
   G.hiz = 60 + 150 * k * (1 - smooth(14, 19, t) * 0.75) + 420 * dus; G.fovEk = 20 * k * (1 - smooth(14, 19, t)) + 46 * dus; hat.u.uBulanik.value = k * 0.6 * (1 - smooth(14, 19, t)) + 1.3 * dus; G.sarsinti = Math.max(G.sarsinti, 0.10 + 0.25 * k * (1 - smooth(14, 19, t)) + 0.4 * dus * (1 - smooth(48.6, 49, t)));
   const u = lerp(lerp(E.d0, 5.4, 1 - Math.pow(1 - clamp(t / 16), 2.1)), 1.32, dus * dus); gok.konum(_a.copy(E.bh).lerp(_b.set(lerp(0.34 * smooth(12, 19, t), 0, dus), 0.10 - 0.08 * dus, -1), smooth(0, 9, t)).normalize(), u, lerp(0.12, 0.05, k), gok.yatis + d * 0.012); o.p.x = damp(o.p.x, 0, 0.6, d); o.p.y = damp(o.p.y, 0, 0.6, d); o.p.z = -dus * dus * 90;
-  // kelime: koro dört heceyi giderek hızlanarak söyler (muzik.js, KELIME_T); harfler hecelerin yerinde görünür
+  // kelime: yaylılar dört notayı giderek hızlanarak çalar (muzik.js, KELIME_T); harfler hecelerin yerinde görünür
   if (!E.kel && t > KT) { E.kel = 1; G.ui.kelime(3, false); G.ses.kelimeSoyle(); }
   if (E.kel && E.harf < 11) { let n = E.harf; while (n < 11 && t - KT >= HARF_T[n - 6]) n++; if (n > E.harf) { E.harf = n; G.ui.kelime(4, true, n); if (n === 7 || n === 9) { sesDalga(1.2); G.ses.cal('harf', 1); } } }
   if (t > 16.2 && E.kel === 1) { E.kel = 2; G.ui.kelimeUst(); } if (t > 45 && E.kel === 2) { E.kel = 3; G.ui.kelimeKapat(); }
-  while (E.n < SON.length && t > SON[E.n].t) { const a = SON[E.n]; if (!kisa) { G.ui.altyazi(a.kim, a.y, a.sn, a.kara); if (a.kim === 'suna') G.ses.anne(E.anne++); else if (a.kim === 'kayit') G.ses.anne('kayit'); else if (E.soz[E.n]) G.ses.konusCal(E.soz[E.n]); } E.n++; }
+  while (E.n < SON.length && t > SON[E.n].t) { const a = SON[E.n]; if (!kisa) { G.ui.altyazi(a.kim, a.y, a.sn, a.kara); if (a.kim === 'suna') G.ses.anne(E.anne++); else if (a.kim === 'kayit') G.ses.anne('kayit'); } E.n++; }
   if (t > 41.6 && !E.ses) { E.ses = 1; G.ses.cal('ufuk'); } if (t > 48.7 && E.ses === 1) { E.ses = 2; G.ses.sustur(true, 0.25); } if (E.ses === 2 && !kisa && t > 53.6 + E.sa) { E.sa++; G.ses.saat(E.sa); } if (t > 64.2 && E.ses === 2) { E.ses = 3; if (!kisa) G.ses.sonNota(); } hat.u.uKarar.value = smooth(48.2, 49, t) * (1 - smooth(BT - 0.9, BT - 0.86, t)); hat.u.uBeyaz.value = Math.max(hat.u.uBeyaz.value, smooth(BT - 0.9, BT - 0.8, t));
   if (t > BT) { G.ses.muzik('baslik'); o.p.z = 0; G.fovEk = 0; hat.u.uBulanik.value = 0; hat.u.uKarar.value = 0; G.ses.sustur(false); G.ui.altyaziKapat(); G.ui.kelimeKapat(); gorunumKur(0); sonucGoster(true); }
 }

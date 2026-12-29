@@ -7,20 +7,30 @@ import { clamp, damp, rnd, v3, TAU, lerp } from './yardimci.js';
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _a = v3(), _b = v3(), _c = v3(), _q = new THREE.Quaternion();
 
+const KABUK = [3.5, 2, 3.4]; // kalkanın yarı eksenleri
 export class Oyuncu {
   constructor(sahne) {
     this.p = v3(); this.v = v3(); this.q = new THREE.Quaternion(); this.fx = [0, 0, 1, 0]; this.ton = [0.55, 1.9, 2.6]; this.izler = [];
-    this.kabuk = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 5), new THREE.ShaderMaterial({
+    // Kalkan görünmez; yalnız darbe alan yerde küçük bir parçası cam gibi çatlar ve söner.
+    // Üç darbelik üç kare: uV darbenin yönü (gemiye göre) ve yaşı, uB çatlağın yarıçapı. Kare yarı yarıya kameraya döner, yoksa yandan çizgi gibi görünür
+    const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2].flatMap(i => [-1, -1, i, 1, -1, i, 1, 1, i, -1, 1, i]), 3)); kg.setIndex([0, 4, 8].flatMap(i => [i, i + 1, i + 2, i, i + 2, i + 3]));
+    this.kabuk = new THREE.Mesh(kg, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      uniforms: { uT: { value: 0 }, uG: { value: 0 }, uV: { value: new THREE.Vector4(0, 0, 1, 9) }, uR: { value: new THREE.Vector3(0.35, 0.95, 1.4) } },
-      vertexShader: `varying vec3 n,o,w; void main(){ n=normalize(mat3(modelMatrix)*normal); o=position; vec4 p=modelMatrix*vec4(position,1.); w=normalize(cameraPosition-p.xyz); gl_Position=projectionMatrix*viewMatrix*p; }`,
-      fragmentShader: `uniform float uT,uG; uniform vec4 uV; uniform vec3 uR; varying vec3 n,o,w;
-        float hex(vec2 p){ p.x*=1.1547; p.y+=mod(floor(p.x),2.)*.5; p=abs(mod(p,1.)-.5); return abs(max(p.x*1.5+p.y,p.y*2.)-1.); }
-        void main(){ float f=pow(1.-abs(dot(normalize(n),w)),2.2); vec3 a=abs(o); vec2 u=a.x>a.y&&a.x>a.z?o.yz:a.y>a.z?o.xz:o.xy; float h=smoothstep(.09,.0,hex(u*5.));
-          float d=distance(normalize(o),uV.xyz); float dl=exp(-pow((d-uV.w*3.2)*3.4,2.))*exp(-uV.w*3.); float ic=exp(-d*d*3.)*exp(-uV.w*5.);
-          float s=uG*(f*1.1+h*f*.7)+(dl*1.7+ic*1.6)*(.35+h*1.5); gl_FragColor=vec4(uR*s,1.); }`,
+      uniforms: { uV: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 9)) }, uB: { value: new THREE.Vector3(1, 1, 1) } },
+      vertexShader: `uniform vec4 uV[3]; uniform vec3 uB; varying vec2 p; flat varying float b,t,z; void main(){ int i=int(position.z+.5); vec4 V=uV[i]; b=uB[i]; t=V.w; z=floor(V.x*41.+V.y*67.+V.z*23.); p=position.xy*b; const vec3 O=vec3(${KABUK.map(x => x.toFixed(2))});
+        vec3 C=(modelMatrix*vec4(V.xyz*O,1.)).xyz,n=normalize(mix(normalize(mat3(modelMatrix)*(V.xyz/O)),normalize(cameraPosition-C),.6)),T=normalize(cross(vec3(0,1,0),n)); gl_Position=t>.8?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(C+T*p.x+cross(n,T)*p.y,1.); }`,
+      fragmentShader: `varying vec2 p; flat varying float b,t,z;
+        float h(float x){ return fract(sin(x*127.1+3.7)*43758.55); }
+        float kirik(float x){ float i=floor(x); return mix(h(i),h(i+1.),x-i)-.5; } // köşeli sapma
+        // darbe noktasından çıkan N kırık; her biri kendi boyunda, uca doğru incelir
+        float isin(float N,float s,float b,float bas,float w){ float r=length(p),u=(atan(p.y,p.x)/6.28319+.5)*N,m=0.; for(int j=-1;j<=1;j++){ float k=floor(u)+float(j),i=mod(k,N),L=b*mix(.4,1.,h(i*3.1+s)); if(r>L||r<bas*b*(.6+.8*h(i+s*2.))) continue;
+          float d=abs((u-k-.5-(h(i+s)-.5)*.5)/N*6.28319*r-kirik(r*2.6/b+i*7.+s)*.13*b*min(1.,r/b*2.5)),e=w*(1.2-.95*r/L); m=max(m,1.-smoothstep(e*.4,e,d)); } return m; }
+        // kırıkları birbirine bağlayan düz parçalar: aralarındaki cam üçgenlere ayrılır
+        float bag(float N,float s,float w){ float r=length(p),u=(atan(p.y,p.x)/6.28319+.5)*N+.5,i=mod(floor(u),N),f=fract(u)-.5,m=0.; for(int j=0;j<2;j++){ float q=i*5.3+s+float(j)*17.; if(h(q)<.12+.24*float(j)) continue; float R=b*(.17+.2*float(j)+.12*h(q+1.)),d=abs(r*cos(f/N*6.28319)-R-f*(h(q+2.)-.5)*.45*b); m=max(m,(1.-smoothstep(w*.35,w*.85,d))*(.95-.2*float(j))); } return m; }
+        void main(){ float r=length(p),px=length(fwidth(p)); if(r>b*(1.-exp(-t*30.))) discard; float w=max(.03,px*1.15),c=max(max(isin(9.,z,b,0.,w*1.25),isin(14.,z+31.,b*.85,.5,w*.85)*.6),bag(9.,z,w));
+          float s=c*pow(max(0.,1.-t/.8),1.4)*(1.+1.6*exp(-t*12.))*(1.1-.7*r/b); if(s<.004) discard; gl_FragColor=vec4(vec3(.8,1.8,2.4)*s,1.); }`,
     }));
-    this.kabuk.scale.set(4.6, 2.5, 4.6); this.kabuk.renderOrder = 45; this.kabuk.frustumCulled = false; sahne.add(this.kabuk);
+    this.kabuk.renderOrder = 45; this.kabuk.frustumCulled = false; sahne.add(this.kabuk); this.darbeN = 0;
     this.isik = new THREE.PointLight(0x66ddff, 0, 26, 1.8); sahne.add(this.isik); this.iskelet = new Iskelet();
     this.sifirla();
   }
@@ -69,11 +79,11 @@ export class Oyuncu {
     if (this.olu || this.dokunulmaz > 0 || G.kip !== 'oyun') return false;
     if (G.test?.olumsuz) { const a = (G.test.alinan ??= {}); a[tur] = (a[tur] || 0) + m; this.dokunulmaz = 0.55; return false; }
     m *= 1 + G.dongu * 0.35; G.ist.hasar += m; this.shBekle = this.S.shBekle; this.vurus = 0; G.hasarEfekt = Math.min(1, 0.35 + m / 45); G.sarsinti = Math.min(1.2, G.sarsinti + 0.28 + m / 60);
-    if (yon) { _a.copy(yon).sub(this.p); _a.set(_a.x / 4.6, _a.y / 2.5, _a.z / 4.6).normalize(); this.kabuk.material.uniforms.uV.value.set(_a.x, _a.y, _a.z, 0); }
+    if (yon && this.sh > 0) this.catla(yon, this.sh <= m ? 2.3 : 1.45); // kırılırken çatlak büyür
     G.kombo = Math.floor(G.kombo * 0.5);
     if (this.sh > 0) {
       const e = Math.min(this.sh, m); this.sh -= e; m -= e; G.ses.cal('kalkan');
-      if (this.sh <= 0) { this.sh = 0; G.ses.cal('kalkanKir'); this.dokunulmaz = 0.5; G.efekt.bulut(this.p, 0, 0, 0, [0.7, 2.4, 3.4], 0.5, 2, 9, 1); if (this.S.ufuk) G.silah.dalga(this.p, 46, 240 * this.S.genel); }
+      if (this.sh <= 0) { this.sh = 0; G.ses.cal('kalkanKir'); this.dokunulmaz = 0.5; if (this.S.ufuk) G.silah.dalga(this.p, 46, 240 * this.S.genel); }
     }
     if (yon) { this.yalpa.y += clamp(yon.x - this.p.x, -1, 1) * -(1.5 + m * 0.10); this.yalpa.x += clamp(yon.y - this.p.y, -1, 1) * (0.8 + m * 0.05); }
     if (m > 0) { this.hp -= m; this.dokunulmaz = Math.max(this.dokunulmaz, 0.55); G.ses.cal('govde'); G.efekt.carpma(this.p, [6, 2, 0.6], 14, 22); G.donma = Math.max(G.donma, 0.05); }
@@ -82,6 +92,10 @@ export class Oyuncu {
       this.hp = 0; this.olu = true; G.olum(tur);
     }
     return true;
+  }
+  catla(yon, b) { // çatlak darbenin geldiği yandadır
+    _a.copy(yon).sub(this.p).applyQuaternion(_q.copy(this.q).invert()); _a.set(_a.x / KABUK[0], _a.y / KABUK[1], _a.z / KABUK[2]).normalize(); const yn = Math.hypot(_a.x, _a.y); if (yn < 0.05) { const a = rnd(0, TAU); _a.x = Math.cos(a); _a.y = Math.sin(a); } else { _a.x /= yn; _a.y /= yn; } _a.z = clamp(_a.z, 0, 0.6); _a.normalize();
+    const u = this.kabuk.material.uniforms, i = this.darbeN++ % 3; u.uV.value[i].set(_a.x, _a.y, _a.z, 0); u.uB.value.setComponent(i, b);
   }
   // çarpma: gemi temas noktasından uzağa savrulur, kol (r × J) kadar da yalpalar
   savur(p, g) { _a.set(this.p.x - p.x, this.p.y - p.y, 0); if (_a.lengthSq() < 0.01) _a.set(rnd(-1, 1), rnd(-1, 1), 0); _a.normalize(); this.dis.x = _a.x * g; this.dis.y = _a.y * g; this.yalpa.y += -_a.x * g * 0.22; this.yalpa.x += _a.y * g * 0.10; }
@@ -104,7 +118,7 @@ export class Oyuncu {
       if (sah > 0.55 && Math.random() < dt * 14 * sah) e.bulut(_a.copy(this.p).add(_b.set(rnd(-1, 1), 0.4, 1.5)), rnd(-1, 1), rnd(0, 2), 8, [0.09, 0.08, 0.09], 0.9, 0.4, 1.6, 3);
       if (sah > 0.7 && Math.random() < dt * 10) e.kivilcim(_a.copy(this.p).add(_b.set(rnd(-1.5, 1.5), 0.3, rnd(-1, 2))), rnd(-6, 6), rnd(2, 8), 12, 6, 2.6, 0.8, 0.5, 0.05, 0.04, 1.5, 0);
     }
-    const k = this.kabuk, u = k.material.uniforms; k.position.copy(this.p); k.quaternion.copy(this.q); u.uT.value = G.rt; u.uV.value.w += dt; u.uG.value = damp(u.uG.value, this.sh > 0 && this.shBekle <= 0 && this.sh < S.sh ? 0.42 : this.atil > 0 ? 0.5 : 0, 7, dt); k.visible = !this.olu && (u.uV.value.w < 1.2 || u.uG.value > 0.01);
+    const k = this.kabuk; let gor = false; for (const v of k.material.uniforms.uV.value) { v.w += dt; if (v.w < 0.8) gor = true; } k.position.copy(this.p); k.quaternion.copy(this.q); k.visible = gor && !this.olu;
     this.isik.position.copy(this.p).add(_a.set(0, 0.8, -4)); this.isik.intensity = damp(this.isik.intensity, 0, 16, dt);
   }
 }

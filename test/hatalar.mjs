@@ -49,11 +49,13 @@ await Promise.all([
       // 8. imleç: geçişte ve bitişte gizli
       const im = (k, id) => { G.ui.kip(k); return getComputedStyle(document.getElementById(id)).cursor; }; s.imlec = [im('oyun', 'tuval'), im('gecis', 'tuval'), im('son', 'ekran'), im('baslik', 'ekran')];
       // 9. duraklatınca ağır çekim harcanmaz
-      bos(0); G.yavas = 1; G.ui.kip('duraklat'); ileri(1); s.yavas = G.yavas; G.ui.kip('oyun'); return s;
+      bos(0); G.yavas = 1; G.ui.kip('duraklat'); ileri(1); s.yavas = G.yavas; G.ui.kip('oyun');
+      // 10. kalkan yalnız darbe alınca çatlar: atılırken, dolarken ve gövde darbesinde görünmez
+      G.test.olumsuz = 0; bos(0); const o = G.oyuncu, vur = sh => { o.sh = sh; o.dokunulmaz = 0; o.shBekle = 3; o.hasar(4, o.p.clone().add({ x: 4, y: 2, z: -5 })); ileri(0.1); o.ciz(1 / 60); const v = o.kabuk.visible; for (let i = 0; i < 60; i++) o.ciz(1 / 60); return v && !o.kabuk.visible; }; o.sh = o.S.sh * 0.3; o.shBekle = 0; o.guncelle(1 / 60, { x: 1, y: 0, atil: true }); s.kalkan = [o.atil > 0]; o.ciz(1 / 60); s.kalkan.push(!o.kabuk.visible, vur(o.S.sh), !vur(0)); return s;
     });
     bak('taretli enkaz ekrandan kaçmaz', r.enkaz < 4, `şimdi ${r.enkaz}, bağ olmasa ${r.enkazEski} birim`); bak('enkaz denetimi eski hatayı yakalıyor', r.enkazEski > 8, r.enkazEski); bak('kanat izi yeni sektörde de geminin', r.iz && r.sektor === 1, 'sektör ' + r.sektor);
     bak('sinekler ekranda pat diye silinmez', Object.values(r.sinek).every(s => s[0] === 0 && s[1] > 0), JSON.stringify(r.sinek)); bak('kuyruklu yıldız kuyruğu solar', r.kuyruk > 1.14, r.kuyruk); bak('uçan yazılar üst üste binmez', r.yazi.length === 3 && [...r.yazi].sort((a, b) => a - b).every((y, i, L) => !i || y - L[i - 1] >= 20), r.yazi.join(', '));
-    bak('KARA SANCAK çubuğu sıfırda biter', r.sancak < 0.001 && r.taret > 0, `çubuk ${r.sancak}, ayakta ${r.taret} taret`); bak('ışından sonra işe yaramaz kart gelmez', r.kart === 0, r.kart); bak('imleç yalnız uçuşta gizli (sahnelerde Geç düğmesi var)', r.imlec[0] === 'none' && r.imlec.slice(1).every(x => x !== 'none'), r.imlec.join(', ')); bak('duraklatma ağır çekimi harcamaz', r.yavas === 1, r.yavas);
+    bak('kalkan yalnız darbede çatlar', r.kalkan.every(Boolean), 'atıldı, atılırken yok, darbede var, gövdede yok: ' + r.kalkan); bak('KARA SANCAK çubuğu sıfırda biter', r.sancak < 0.001 && r.taret > 0, `çubuk ${r.sancak}, ayakta ${r.taret} taret`); bak('ışından sonra işe yaramaz kart gelmez', r.kart === 0, r.kart); bak('imleç yalnız uçuşta gizli (sahnelerde Geç düğmesi var)', r.imlec[0] === 'none' && r.imlec.slice(1).every(x => x !== 'none'), r.imlec.join(', ')); bak('duraklatma ağır çekimi harcamaz', r.yavas === 1, r.yavas);
   }),
 ]);
 console.log(kotu ? `${kotu} denetim kaldı` : 'hepsi geçti'); process.exitCode = kotu ? 1 : 0;

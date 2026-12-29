@@ -44,7 +44,7 @@ Hazır model, doku, müzik ya da ses dosyası yoktur; hepsi kodla üretilir.
 - **Çarpışma.** Normal itme `j = -(1+e)·vₙ / (1/m₁ + 1/m₂)`, teğette Coulomb sürtünmesi. Çizgisel ve açısal momentum korunur; `test/fizik.mjs` bunu 10 bin rasgele çarpışmada ölçer (sapma 10⁻¹⁵).
 - **Kırılma.** Asteroitler Voronoi hücrelerine, gemiler gerçek parçalarına ayrılır. Her parça bütünün o noktadaki hızını taşır: `v + ω × r`. Kor hâlindeki kırık yüzeyler `dT/dt = -k·T⁴` ile soğur.
 - **Leviathan.** Halkaları yaylarla bağlıdır; bu, ayrık dalga denklemidir. Bir yerine vurunca sarsıntı gövde boyunca iki yana yayılır.
-- **Ses.** 198 ses ve telsizdeki konuşmalar örnek örnek hesaplanır: metal ve buz sönen öz titreşimlerin toplamı, döküntü Poisson dağılımlı tanecikler, kükreme üç biçimlendiricili bir gırtlak modeli, yanından geçen mermi Doppler kaymasıdır.
+- **Ses.** 189 ses örnek örnek hesaplanır: metal ve buz sönen öz titreşimlerin toplamı, döküntü Poisson dağılımlı tanecikler, kükreme üç biçimlendiricili bir gırtlak modeli, yanından geçen mermi Doppler kaymasıdır.
 
 ## Geliştirme
 

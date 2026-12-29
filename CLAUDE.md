@@ -12,8 +12,7 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 | `olay.js` | Sürpriz olaylar: konvoy, kuyruklu yıldız, altın göktaşı, Kızıl As |
 | `hikaye.js` | Bütün hikâye metni: açılış, sektör replikleri (`u` = sektördeki yer, `t` = sonraki koşuların çeşitleri), boss sözleri, son sahne, 20 kara kutu kaydı |
 | `karakutu.js` | Toplanan kara kutu: yarım cümle, boss yenilince tamamlanır; "Yarım kalanlar" arşivi |
-| `konusma.js`, `konus.isci.js` | Telsiz sesi: heceler Worker'da hesaplanır, telsiz süzgecinden geçer |
-| `muzik.js` | Annenin kelimesi, ezgisi ve Deniz'in çello cevabı |
+| `muzik.js` | Annenin kelimesinin ezgisi (yaylı ve cam çalgıyla) ve Deniz'in çello cevabı |
 | `uzak.js` | Uzaktaki büyükler: parçalanmış Umut gezegeni ve dört boss'un dövüşten önce ufukta görünmesi; yalnız görüntü |
 | `iskelet.js` | Geminin hareketli parçaları (kanat, dümen, fren, türbin, lüle yaprakları); oyuncu ve Kızıl As ortak kullanır |
 | `dusman.js` | Kayalar, düşmanlar, engeller |
@@ -58,6 +57,8 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - Hikâyenin omurgası tek kelimedir: GEL, GELM, GELME, GELMES, GELMESEYDİN. Kelimeyi, Fener'deki yılları ya da Deniz'in yaşını değiştirirsen `hikaye.js`, `muzik.js` ve son sahne birlikte değişmeli.
 - Replik konuşanın üstüne binmez: `soyle(..., { bekle: 1 })` sırasını bekler. Yeni replikten sonra `node test/hikaye.mjs -v` çalıştır.
 - `sentez.js` içindeki `fm()` iki kanal döndürür, zarfı `Z(fm(...), zarf)` ile verilir; `zarf(cift(...))` tek kanal içindir, karıştırılırsa NaN çıkar.
+- Yapay insan sesi, dublaj ve koro kullanılmaz; telsiz yalnız yazıdır. `plazma`, `dron`, `isabet`, `fuze` ilk sürümün hesabıdır (tarifte dördüncü değer `1`, `ses.js` içinde `ATES` kanalı); değiştirme.
+- Kalkanın balonu çizilmez. `Oyuncu.catla(yer, yarıçap)` yalnız kalkan darbe alınca küçük bir cam çatlağı açar; atılırken ve dolarken hiçbir şey görünmez.
 - `ciz` çağrısında `fx[3]` (w) eksi verilirse cisim uzak siste kaybolmaz; yalnız `uzak.js` kullanır.
 - `uret.ps1 -Onizle` önizleme çizerken takılabiliyor. Tek model için: `blender -b --factory-startup -P blender\modeller.py -- <ad>`, ardından `npm run modeller`.
 
@@ -75,7 +76,6 @@ Kod, yorumlar ve dosya adları Türkçedir. Değişiklikten sonra `npm test`, ar
 - `test/kiyas.mjs <eski adres|-> [tur] [olumsuz|olumlu]` zorluğu eski derlemeyle karşılaştırır (`npm test` içinde değildir)
 - `test/hikaye.mjs [sektör] [-v]` dört sektörde replikler üst üste biniyor mu, okunacak kadar kalıyor mu
 - `test/dinle.mjs <oyun|boss|son> <klasör> <sektör> <sn>` oyunun gerçek karışımını WAV olarak kaydeder; `test/olc.mjs <wav>` düzeyini ve bant dağılımını yazar (`npm test` içinde değildir)
-- `test/konus.mjs`, `test/soluk.mjs` telsiz sesini tek başına WAV yazar (`npm test` içinde değildir)
 - `test/ses.mjs` efekt ve müzik düzeyi, kırpılma
 - `test/denge.mjs olumlu 4 0 0.25` sakar botla denge dökümü
 - `test/hiz.mjs [yuksek|dusuk] [dosya] [sektörler]` derlenmiş dosyanın kare süresi, iki ekran kartında (`npm test` içinde değildir). İlk ölçülen sektör ısınma yüzünden yavaş çıkar; başka oyun açıkken ölçme

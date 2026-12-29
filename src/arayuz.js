@@ -21,7 +21,7 @@ export class Arayuz {
   constructor() {
     this.c = $('isaret'); this.x = this.c.getContext('2d'); this.sayilar = []; this.yazilar = []; this.eski = {}; this.ek = $('ekran'); this.uyariT = 0; this.isabetT = 0; this.zam = {}; this.tel = null; this.ekAd = ''; this.dok = Object.fromEntries(Object.entries(DOKUN).map(([k, d]) => [k, document.querySelector(`#dokun [data-d=${d}]`)]));
     $('hDurak').innerHTML = [0, 1, 2, 3].map(i => `<circle cx="${8 + (i + 1) * 91 - (i === 3 ? 0 : 0)}" cy="13" r="${i === 3 ? 0 : 4}"/>`).join(''); this.duraklar = [...$('hDurak').children]; this.boyut();
-    this.cubuk = [...document.querySelectorAll('#telsiz .dalga i')]; this.dz = 0; $('gec').addEventListener('click', () => { G.ses.baslat(); G.gec(); });
+    $('gec').addEventListener('click', () => { G.ses.baslat(); G.gec(); });
     this.ek.addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (!b || b.disabled) return; G.ses.baslat(); this.is?.[b.dataset.is]?.(b.dataset.v, b); }); this.ek.addEventListener('pointerover', e => { const b = e.target.closest('button'); if (b && b !== this.sonB) { this.sonB = b; G.ses.cal('tik'); } });
   }
   boyut() { const d = Math.min(2, devicePixelRatio || 1); this.w = innerWidth; this.h = innerHeight; this.c.width = this.w * d; this.c.height = this.h * d; this.d = d; }
@@ -47,8 +47,8 @@ export class Arayuz {
   }
   // kara kutulardan çıkan sesler: bulunan cümle okunur ve dinlenir, sektörün boss'u yenilince sonu gelir
   arsiv(ey) {
-    const k = G.kayit.kutu || {}, tam = i => k[i] > 1; this.goster(`<section class="arsiv"><h2>Yarım kalanlar</h2><p>Kara kutulardaki sesler cümlenin ortasında kesilmiş. Kutuyu bulduğun sektörün dev düşmanını yenersen gerisi duyulur.</p><div class="sutun">${BOLUMLER.map((b, s) => `<div><h3>${b.ad}</h3>${KUTU.map((q, i) => (q.s !== s ? '' : k[i] ? `<button data-is="cal" data-v="${i}" class="${tam(i) ? 'tam' : ''}"><small>${q.kim}</small>${q.y}${tam(i) ? `<em>${q.t}</em>` : '–'}</button>` : '<button disabled><small>Bulunmadı</small>…</button>')).join('')}</div>`).join('')}</div>
-      <div class="menu"><button class="dg ana" data-is="geri" data-odak>Geri</button><button class="dg" data-is="izle">Açılışı yeniden izle</button></div></section>`, { ...ey, geri: () => { G.ses.konusSus(); ey.geri(); }, cal: v => { const q = KUTU[v], h = G.ses.konusUret(tam(v) ? q.y + q.t : q.y + '-', q.ses, {}), b = () => { if (h.x) { if (G.kip === 'baslik') G.ses.konusCal(h); } else if (!h.yok) setTimeout(b, 40); }; b(); } }, true, 'arsiv');
+    const k = G.kayit.kutu || {}, tam = i => k[i] > 1; this.goster(`<section class="arsiv"><h2>Yarım kalanlar</h2><p>Kara kutulardaki sesler cümlenin ortasında kesilmiş. Kutuyu bulduğun sektörün dev düşmanını yenersen gerisi okunur.</p><div class="sutun">${BOLUMLER.map((b, s) => `<div><h3>${b.ad}</h3>${KUTU.map((q, i) => (q.s !== s ? '' : k[i] ? `<button disabled class="${tam(i) ? 'tam' : ''} var"><small>${q.kim}</small>${q.y}${tam(i) ? `<em>${q.t}</em>` : '–'}</button>` : '<button disabled><small>Bulunmadı</small>…</button>')).join('')}</div>`).join('')}</div>
+      <div class="menu"><button class="dg ana" data-is="geri" data-odak>Geri</button><button class="dg" data-is="izle">Açılışı yeniden izle</button></div></section>`, { ...ey, geri: ey.geri }, true, 'arsiv');
   }
   hangar(ey) {
     const k = G.kayit, g = GEMILER[G.hangarGemi], a = k.acik.includes(G.hangarGemi), sec = k.gemi === G.hangarGemi; this.kip('hangar');
@@ -59,9 +59,9 @@ export class Arayuz {
   ayarlar(geri) {
     const a = G.ayar, S = (k, l) => `<div class="sec">${l.map(([v, y]) => `<button data-is="s" data-v="${k}:${v}" class="${String(a[k]) === String(v) ? 'on' : ''}">${y}</button>`).join('')}</div>`, R = (k, y) => `<label>${y}<input type="range" id="r-${k}" min="0" max="1" step="0.05" value="${a[k]}"></label>`;
     const ac = [['true', 'Açık'], ['false', 'Kapalı']], fk = !G.girdi.dokunmatik; // klavye ve fareye özgü ayarlar telefonda gösterilmez
-    this.goster(`<section class="orta"><h2>Ayarlar</h2><div class="ayar">${R('ses', 'Genel ses')}${R('muzik', 'Müzik')}${R('efekt', 'Efektler')}${R('telsiz', 'Konuşmalar')}${fk ? `<div class="s">Kontrol${S('kontrol', [['klavye', 'Klavye + fare'], ['fare', 'Yalnız fare']])}</div><div class="s">Kendiliğinden ateş${S('oto', ac)}</div>` : ''}<div class="s">Ekran sarsıntısı${S('sarsinti', ac)}</div><div class="s">Hasar sayıları${S('sayilar', ac)}</div>${fk ? `<div class="s">Dikey yönü çevir${S('tersY', ac)}</div>` : ''}<div class="s">Görüntü${S('kalite', [['oto', 'Otomatik'], ['yuksek', 'Yüksek'], ['dusuk', 'Hızlı']])}</div></div><button class="dg ana" data-is="geri" data-odak>Tamam</button></section>`,
+    this.goster(`<section class="orta"><h2>Ayarlar</h2><div class="ayar">${R('ses', 'Genel ses')}${R('muzik', 'Müzik')}${R('efekt', 'Efektler')}${fk ? `<div class="s">Kontrol${S('kontrol', [['klavye', 'Klavye + fare'], ['fare', 'Yalnız fare']])}</div><div class="s">Kendiliğinden ateş${S('oto', ac)}</div>` : ''}<div class="s">Ekran sarsıntısı${S('sarsinti', ac)}</div><div class="s">Hasar sayıları${S('sayilar', ac)}</div>${fk ? `<div class="s">Dikey yönü çevir${S('tersY', ac)}</div>` : ''}<div class="s">Görüntü${S('kalite', [['oto', 'Otomatik'], ['yuksek', 'Yüksek'], ['dusuk', 'Hızlı']])}</div></div><button class="dg ana" data-is="geri" data-odak>Tamam</button></section>`,
       { geri, s: v => { const [k, d] = v.split(':'); a[k] = d === 'true' ? true : d === 'false' ? false : d; G.kaydet(); G.kaliteUygula(); this.ayarlar(geri); G.ses.cal('sec'); } }, true, 'ayar');
-    for (const k of ['ses', 'muzik', 'efekt', 'telsiz']) $('r-' + k).oninput = e => { a[k] = +e.target.value; G.ses.sesAyar(); G.kaydet(); };
+    for (const k of ['ses', 'muzik', 'efekt']) $('r-' + k).oninput = e => { a[k] = +e.target.value; G.ses.sesAyar(); G.kaydet(); };
   }
   kartlar(l, zar, secildi, yenile) {
     this.kip('seviye'); const d = G.don; this.kl = l;
@@ -88,12 +88,12 @@ export class Arayuz {
   kutuSatir(l) { $('kelime').querySelector('ul').innerHTML = l.map((i, j) => this.kutuLi(i).replace('<li>', `<li style="--g:${(0.7 + j * 2.1).toFixed(1)}s">`)).join(''); }
   // ses dalgası: duyulan kısım kıvrılır, henüz gelmemiş kısım düz ve kesik durur. Dalga boyu kelime tamamlandıkça kısalır (kızıla kaymanın tersi)
   dalgaCiz(dt) {
-    const K = this.kel, x = this.x, W = this.w, H = this.h; if (!K) return; K.t += dt; K.a = damp(K.a, K.u / 11, 1.8, dt); const r = $('kelime').querySelector('.harf').getBoundingClientRect(), Y = r.bottom + Math.min(34, H * 0.05), L = Math.min(W * 0.84, 1180), x0 = (W - L) / 2, x1 = x0 + L * K.a, A = Math.min(20, H * 0.026) * (0.5 + 0.9 * this.dz), g = x.createLinearGradient(x0, 0, x0 + L, 0); g.addColorStop(0, '#ff4a2a'); g.addColorStop(0.5, '#ffb25e'); g.addColorStop(1, '#fff6e4');
+    const K = this.kel, x = this.x, W = this.w, H = this.h; if (!K) return; K.t += dt; K.a = damp(K.a, K.u / 11, 1.8, dt); const r = $('kelime').querySelector('.harf').getBoundingClientRect(), Y = r.bottom + Math.min(34, H * 0.05), L = Math.min(W * 0.84, 1180), x0 = (W - L) / 2, x1 = x0 + L * K.a, A = Math.min(20, H * 0.026) * 0.8, g = x.createLinearGradient(x0, 0, x0 + L, 0); g.addColorStop(0, '#ff4a2a'); g.addColorStop(0.5, '#ffb25e'); g.addColorStop(1, '#fff6e4');
     x.globalAlpha = Math.min(1, K.t * 1.2); x.lineWidth = 2.2; x.strokeStyle = g; x.beginPath(); for (let i = 0; i <= 220; i++) { const u = i / 220, X = x0 + (x1 - x0) * u, h = u * K.a * 11, f = 0.5 + 0.5 * Math.sin(h * Math.PI * 2 - 1.57), z = Math.sin(Math.pow(u * K.a, 1.35) * 96 - K.t * 7) * (0.35 + 0.65 * f) + 0.35 * Math.sin(u * K.a * 171 + K.t * 11) * f, e = Math.min(1, u * 14, (1 - u) * 40 + 0.35); i ? x.lineTo(X, Y + z * A * e) : x.moveTo(X, Y + z * A * e); } x.stroke();
-    if (K.a < 0.995) { x.setLineDash([2, 9]); x.lineWidth = 1.4; x.strokeStyle = 'rgba(246,236,218,.4)'; x.beginPath(); x.moveTo(x1 + 12, Y); x.lineTo(x0 + L, Y); x.stroke(); x.setLineDash([]); } const p = 5 + 2.5 * Math.sin(K.t * 5) + 7 * this.dz; x.fillStyle = 'rgba(255,190,110,.28)'; x.beginPath(); x.arc(x1, Y, p * 2.2, 0, 7); x.fill(); x.fillStyle = '#fff3df'; x.beginPath(); x.arc(x1, Y, p * 0.55 + 1.5, 0, 7); x.fill(); x.globalAlpha = 1;
+    if (K.a < 0.995) { x.setLineDash([2, 9]); x.lineWidth = 1.4; x.strokeStyle = 'rgba(246,236,218,.4)'; x.beginPath(); x.moveTo(x1 + 12, Y); x.lineTo(x0 + L, Y); x.stroke(); x.setLineDash([]); } const p = 5 + 2.5 * Math.sin(K.t * 5); x.fillStyle = 'rgba(255,190,110,.28)'; x.beginPath(); x.arc(x1, Y, p * 2.2, 0, 7); x.fill(); x.fillStyle = '#fff3df'; x.beginPath(); x.arc(x1, Y, p * 0.55 + 1.5, 0, 7); x.fill(); x.globalAlpha = 1;
   }
   // sahne altyazısı (açılış ve son). kim yoksa anlatı
-  altyazi(kim, y, sn, kara) { const e = $('altyazi'), P = KISI[kim]; e.querySelector('b').textContent = P && !kara ? P.ad : ''; e.querySelector('p').textContent = y.replace(/[áéíóúýőű]/g, h => ({ á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ý: 'ı', ő: 'ö', ű: 'ü' })[h]); e.className = 'ac' + (kara ? ' kara' : ''); this.alt = sn; }
+  altyazi(kim, y, sn, kara) { const e = $('altyazi'), P = KISI[kim]; e.querySelector('b').textContent = P && !kara ? P.ad : ''; e.querySelector('p').textContent = y; e.className = 'ac' + (kara ? ' kara' : ''); this.alt = sn; }
   altyaziKapat() { $('altyazi').classList.remove('ac'); this.alt = 0; }
 
   // ------------------------------------------------------------- bildirimler
@@ -109,7 +109,7 @@ export class Arayuz {
   uyar(b) { this.duyuru(b, '', 'kisa'); }
   bossUyari() { this.duyuru('BÜYÜK BİR ŞEY YAKLAŞIYOR', '', 'uyari'); }
   ipucu(k) { if (G.kayit.gorulen[k] >= 2 || G.test?.sessiz) return; G.kayit.gorulen[k] = (G.kayit.gorulen[k] || 0) + 1; const e = $('ipucu'); e.innerHTML = IPUCU[k][G.girdi.dokunmatik ? 1 : 0]; e.classList.add('ac'); this.sonra('ipucu', 6.5, () => e.classList.remove('ac')); }
-  telsiz(ad, y, tur = '', sn = 2.6 + y.length * 0.062, sesli = false) { const e = $('telsiz'); e.querySelector('b').textContent = ad; const s = e.querySelector('p span'); e.className = 'ac ' + tur; s.textContent = ''; this.tel = { s, y, t: 0, n: 0, hz: sesli ? Math.max(24, (y.length / sn) * 1.7) : 71 }; this.sonra('telsiz', sn + 0.3, () => (e.className = tur)); if (!sesli) G.ses.cal('uyariKisa'); }
+  telsiz(ad, y, tur = '', sn = 2.6 + y.length * 0.062) { const e = $('telsiz'); e.querySelector('b').textContent = ad; const s = e.querySelector('p span'); e.className = 'ac ' + tur; s.textContent = ''; this.tel = { s, y, t: 0, n: 0, hz: 71 }; this.sonra('telsiz', sn + 0.3, () => (e.className = tur)); }
   telsizKapat() { delete this.zam.telsiz; this.tel = null; $('telsiz').classList.remove('ac'); }
   yolYaz(y) { const e = $('hYol'); e.textContent = y ? y.ad : ''; if (y) e.style.color = y.hex; }
   // yol ayrımı: her kapının adı, ödülü ve tehlikesi ekranda sabit yerde durur, ince bir çizgi kapısına bağlar
@@ -127,7 +127,6 @@ export class Arayuz {
   // ------------------------------------------------------------- her kare
   guncelle(dt) {
     const o = G.oyuncu, S = G.don.S, d = G.don; const hud = G.kip === 'oyun' || G.kip === 'seviye' || G.kip === 'duraklat'; this.bildirimler(dt); this.x.setTransform(this.d, 0, 0, this.d, 0, 0); this.x.clearRect(0, 0, this.w, this.h);
-    this.dz = damp(this.dz, G.ses.konusDuzey?.() || 0, 18, dt); if ($('telsiz').classList.contains('ac')) this.cubuk.forEach((c, i) => { c.style.transform = `scaleY(${(0.14 + Math.min(0.86, this.dz * [0.6, 1, 0.75, 1.1, 0.5][i] * (0.75 + 0.35 * Math.sin(G.rt * (13 + i * 5) + i * 2)))).toFixed(2)})`; });
     if (this.ys) { const s = this.ys; s.t += dt; const u = clamp(s.t / s.sn), v = s.a + (s.b - s.a) * u * u * (3 - 2 * u); $('kelime').querySelector('.fener').textContent = `Fener'de ${yilYaz(v)} geçti`; } if (this.alt > 0 && (this.alt -= dt) <= 0) this.altyaziKapat(); this.dalgaCiz(dt); if (!hud) return;
     const sn = Math.floor(G.ist.sure || 0); this.yaz('hSende', `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, '0')}`); this.yaz('hFener', yilYaz(G.hikaye.yil));
     this.skG = damp(this.skG || 0, G.skor, 10, dt); if (G.skor - this.skG < 1) this.skG = G.skor; this.yaz('hSkor', say(this.skG)); const kr = G.silah.carpan(); this.yaz('hCarpan', '×' + String(kr).replace('.', ',')); this.yaz('hKomboN', G.kombo + ' seri'); this.sinif('hKombo', 'ac', G.kombo >= 3); this.olc('hKomboSure', G.komboSure / 4); if (kr !== this.kr) { const e = $('hKombo'); e.classList.remove('vur'); void e.offsetWidth; if (kr > (this.kr || 1)) e.classList.add('vur'); this.kr = kr; }

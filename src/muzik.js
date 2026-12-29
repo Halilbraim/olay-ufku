@@ -5,7 +5,7 @@
 import { clamp } from './yardimci.js';
 
 // çalgıların kaydedildiği perde (MIDI)
-const KOK = { _pedal: 26, _yayli: 50, _yayliU: 62, _bakir: 38, _org: 62, _cam: 74, _ses0: 57, _ses1: 65, _ses2: 65, _ses3: 64, _ses4: 62 };
+const KOK = { _pedal: 26, _yayli: 50, _yayliU: 62, _bakir: 38, _org: 62, _cam: 74 }, NOTA = [57, 65, 65, 64, 62];
 // akor: Re'ye göre yarım sesler, her ölçü bir akor. ost: org ezgisinin akor içindeki sırası. dav: 16 adımlık davul. hece: [hangi hece, hangi ölçüde]
 export const IZ = {
   baslik: { bpm: 56, kok: 0, akor: [[0, 7, 14, 15], [-4, 3, 7, 12], [-5, 2, 7, 10], [-7, 0, 3, 5]], sabit: 0.55, motif: 1 },
@@ -31,8 +31,8 @@ export function kelimeSoyle(S, t) { [0, 2, 3, 4].forEach((n, i) => { hece(S, n, 
 // 'kayit': Deniz'in cevabı. Aynı notalar, bir oktav aşağıda, yalnız çelloyla
 const SOZ = [[[2, 69, 0], [1, 65, 1.1], [2, 64, 2.2]], [[1, 62, 0], [2, 64, 1.5], [2, 65, 3.0], [2, 69, 4.6]], [[1, 65, 0], [2, 69, 1.1]], [[2, 69, 0], [4, 62, 1.3]]], CEVAP = [[57, 0], [53, 1.3], [52, 2.5], [50, 3.6], [53, 5.0]];
 export function anne(S, n, t) {
-  if (n === 'kayit') { for (const [m, u] of CEVAP) { calgi(S, '_yayli', m, t + u, 3.2, 0.9, { atak: 0.16, birak: 1.6, kes: 2200, yan: 0.5, pan: 0.15 }); calgi(S, '_yayli', m - 12, t + u, 3, 0.34, { atak: 0.5, birak: 1.6, kes: 900, yan: 0.4, pan: -0.15 }); } return; } for (const [h, m, u] of SOZ[n]) { calgi(S, '_ses' + h, m, t + u, 4.2, n === 3 ? 0.92 : 0.62, { atak: 0.004, birak: 2.4, kes: n === 3 ? 5200 : 3800, yan: 0.8, pan: -0.1 }); calgi(S, '_yayli', m - 12, t + u, 3.4, 0.26, { atak: 0.5, birak: 1.8, kes: 1400, yan: 0.5, pan: 0.2 }); } }
-export const hece = (S, n, t, g, yan = 0.9, sure = 9) => calgi(S, '_ses' + n, KOK['_ses' + n] + (S.iz?.kok || 0), t, sure, g, { atak: 0.004, birak: sure < 9 ? 0.16 : 1, yan });
+  if (n === 'kayit') { for (const [m, u] of CEVAP) { calgi(S, '_yayli', m, t + u, 3.2, 0.9, { atak: 0.16, birak: 1.6, kes: 2200, yan: 0.5, pan: 0.15 }); calgi(S, '_yayli', m - 12, t + u, 3, 0.34, { atak: 0.5, birak: 1.6, kes: 900, yan: 0.4, pan: -0.15 }); } return; } for (const [h, m, u] of SOZ[n]) { calgi(S, '_yayliU', m, t + u, 4.2, n === 3 ? 0.92 : 0.62, { atak: 0.12, birak: 2.4, kes: n === 3 ? 5200 : 3800, yan: 0.8, pan: -0.1 }); calgi(S, '_yayli', m - 12, t + u, 3.4, 0.26, { atak: 0.5, birak: 1.8, kes: 1400, yan: 0.5, pan: 0.2 }); } }
+export const hece = (S, n, t, g, yan = 0.9, sure = 9) => { const m = NOTA[n] + (S.iz?.kok || 0); calgi(S, '_yayliU', m, t, Math.min(sure, 5), g * 0.6, { atak: 0.1, birak: sure < 9 ? 0.3 : 2, kes: 3200, yan }); calgi(S, '_cam', m + 12, t, Math.min(sure, 5), g * 0.4, { atak: 0.02, birak: sure < 9 ? 0.3 : 2, yan }); }; // kelimenin bir hecesi: yaylı ve cam
 
 export function vur(S, a, t) { // a: kaçıncı on altılık
   const z = S.iz, s16 = 60 / z.bpm / 4, L = s16 * 16, i = a % 16, br = Math.floor(a / 16), tur = Math.floor(br / 4), K = z.kok, y = z.sabit ?? S.yog, A = z.akor[br % z.akor.length], C = (...x) => calgi(S, ...x);
